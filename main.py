@@ -270,16 +270,25 @@ class GeneratorPage(QWidget):
         self.form_layout = QFormLayout(form_card)
         self.form_layout.setSpacing(10)
 
-        self.cmb_tipo = QComboBox()
-        self.cmb_tipo.addItems([
+        self.docs_ds44 = [
             "MIPER (Matriz de Identificación de Peligros y Riesgos)",
             "PTS (Procedimiento de Trabajo Seguro)",
             "IRL (Información de Riesgos Laborales)",
+        ]
+        self.docs_ley_karin = [
             "PROTOCOLO_KARIN (Protocolo de Prevención Ley 21.643 / DS 21)",
             "MATRIZ_KARIN (Matriz de Riesgos Psicosociales y Violencia)",
             "DENUNCIA_KARIN (Acta de Denuncia y Medidas de Resguardo Ley 21.643)",
             "INVESTIGACION_KARIN (Pauta e Informe de Investigación Interna DS 21)",
-        ])
+        ]
+
+        self.cmb_normativa = QComboBox()
+        self.cmb_normativa.addItem("Decreto Supremo N° 44 (Prevención de Riesgos)", "DS44")
+        self.cmb_normativa.addItem("Ley Karin N° 21.643 / D.S. N° 21 (Acoso y Violencia)", "KARIN")
+        self.cmb_normativa.currentIndexChanged.connect(self.on_normativa_changed)
+
+        self.cmb_tipo = QComboBox()
+        self.cmb_tipo.addItems(self.docs_ds44)
         self.cmb_tipo.currentIndexChanged.connect(self.on_doc_type_changed)
 
         self.cmb_empresa_guardada = QComboBox()
@@ -316,6 +325,7 @@ class GeneratorPage(QWidget):
         self.progress.setRange(0, 0)
         self.progress.setVisible(False)
 
+        self.form_layout.addRow("Normativa:", self.cmb_normativa)
         self.form_layout.addRow("Tipo documento:", self.cmb_tipo)
         self.form_layout.addRow("Empresa guardada:", self.cmb_empresa_guardada)
         self.form_layout.addRow("Empresa cliente:", self.txt_empresa)
@@ -372,6 +382,17 @@ class GeneratorPage(QWidget):
         content_layout.addWidget(form_card, 1)
         content_layout.addWidget(preview_card, 2)
         root_layout.addLayout(content_layout)
+
+    def on_normativa_changed(self):
+        normativa = self.cmb_normativa.currentData()
+        self.cmb_tipo.blockSignals(True)
+        self.cmb_tipo.clear()
+        if normativa == "KARIN":
+            self.cmb_tipo.addItems(self.docs_ley_karin)
+        else:
+            self.cmb_tipo.addItems(self.docs_ds44)
+        self.cmb_tipo.blockSignals(False)
+        self.on_doc_type_changed()
 
     def on_doc_type_changed(self):
         tipo = self.cmb_tipo.currentText().split(" ")[0]
