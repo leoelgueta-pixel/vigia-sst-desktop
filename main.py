@@ -202,6 +202,21 @@ MIPER_COLUMNS = [
     ("responsable_implementacion", "Responsable"),
 ]
 
+KARIN_COLUMNS = [
+    ("area_o_puesto", "Área / Puesto Evaluado"),
+    ("factor_riesgo_psicosocial_violencia", "Factor Riesgo Psicosocial / Violencia"),
+    ("tipo_conducta_o_manifestacion", "Tipo de Conducta (Ley 21.643)"),
+    ("situacion_riesgo_detectada", "Situación o Exposición Detectada"),
+    ("perspectiva_genero_y_vulnerabilidad", "Perspectiva de Género (DS 21)"),
+    ("probabilidad", "Prob. (1-4)"),
+    ("severidad", "Sev. (1-4)"),
+    ("nivel_riesgo_inicial", "Nivel Riesgo"),
+    ("medidas_preventivas_organizacionales", "Medidas Preventivas Organizacionales"),
+    ("medida_resguardo_inmediata", "Medida de Resguardo Inmediata"),
+    ("responsable_implementacion", "Responsable"),
+    ("periodicidad_control", "Periodicidad"),
+]
+
 RISK_BG_QT = {
     "Bajo": QColor("#d1fae5"),
     "Moderado": QColor("#fef3c7"),
@@ -241,7 +256,7 @@ class GeneratorPage(QWidget):
         root_layout.setContentsMargins(20, 20, 20, 20)
         root_layout.setSpacing(12)
 
-        title = QLabel("Generador Preventivo IA — Normativa DS 44")
+        title = QLabel("Generador Preventivo IA — DS 44 y Ley Karin (21.643)")
         title.setProperty("class", "page-title")
         root_layout.addWidget(title)
 
@@ -252,15 +267,18 @@ class GeneratorPage(QWidget):
         form_card = QFrame()
         form_card.setObjectName("Card")
         form_card.setMaximumWidth(450)
-        form_layout = QFormLayout(form_card)
-        form_layout.setSpacing(10)
+        self.form_layout = QFormLayout(form_card)
+        self.form_layout.setSpacing(10)
 
         self.cmb_tipo = QComboBox()
         self.cmb_tipo.addItems([
             "MIPER (Matriz de Identificación de Peligros y Riesgos)",
             "PTS (Procedimiento de Trabajo Seguro)",
             "IRL (Información de Riesgos Laborales)",
+            "PROTOCOLO_KARIN (Protocolo de Prevención Ley 21.643 / DS 21)",
+            "MATRIZ_KARIN (Matriz de Riesgos Psicosociales y Violencia)",
         ])
+        self.cmb_tipo.currentIndexChanged.connect(self.on_doc_type_changed)
 
         self.cmb_empresa_guardada = QComboBox()
         self.cmb_empresa_guardada.currentIndexChanged.connect(self.on_saved_company_selected)
@@ -296,16 +314,16 @@ class GeneratorPage(QWidget):
         self.progress.setRange(0, 0)
         self.progress.setVisible(False)
 
-        form_layout.addRow("Tipo documento:", self.cmb_tipo)
-        form_layout.addRow("Empresa guardada:", self.cmb_empresa_guardada)
-        form_layout.addRow("Empresa cliente:", self.txt_empresa)
-        form_layout.addRow("Rubro / Actividad:", self.txt_rubro)
-        form_layout.addRow("Cargo evaluado:", self.txt_cargo)
-        form_layout.addRow("Tarea específica:", self.txt_tarea)
-        form_layout.addRow("Equipos / Sustancias:", self.txt_equipos)
-        form_layout.addRow("", self.chk_genero)
-        form_layout.addRow(self.btn_generar)
-        form_layout.addRow(self.progress)
+        self.form_layout.addRow("Tipo documento:", self.cmb_tipo)
+        self.form_layout.addRow("Empresa guardada:", self.cmb_empresa_guardada)
+        self.form_layout.addRow("Empresa cliente:", self.txt_empresa)
+        self.form_layout.addRow("Rubro / Actividad:", self.txt_rubro)
+        self.form_layout.addRow("Cargo evaluado:", self.txt_cargo)
+        self.form_layout.addRow("Tarea específica:", self.txt_tarea)
+        self.form_layout.addRow("Equipos / Sustancias:", self.txt_equipos)
+        self.form_layout.addRow("", self.chk_genero)
+        self.form_layout.addRow(self.btn_generar)
+        self.form_layout.addRow(self.progress)
 
         # --- PANEL DERECHO: VISTA PREVIA EDITABLE ---
         preview_card = QFrame()
@@ -320,8 +338,8 @@ class GeneratorPage(QWidget):
         self.table_miper = QTableWidget(0, len(MIPER_COLUMNS))
         self.table_miper.setHorizontalHeaderLabels([col[1] for col in MIPER_COLUMNS])
         self.table_miper.verticalHeader().setDefaultSectionSize(54)
-        self.table_miper.itemChanged.connect(self.on_miper_cell_changed)
-        self.tabs.addTab(self.table_miper, "Tabla Editable MIPER")
+        self.table_miper.itemChanged.connect(self.on_matrix_cell_changed)
+        self.tabs.addTab(self.table_miper, "Tabla Editable (MIPER / Matriz Karin)")
 
         self.txt_resultado = QTextEdit()
         self.txt_resultado.setPlaceholderText(
@@ -352,6 +370,28 @@ class GeneratorPage(QWidget):
         content_layout.addWidget(form_card, 1)
         content_layout.addWidget(preview_card, 2)
         root_layout.addLayout(content_layout)
+
+    def on_doc_type_changed(self):
+        tipo = self.cmb_tipo.currentText().split(" ")[0]
+        lbl_cargo = self.form_layout.labelForField(self.txt_cargo)
+        lbl_tarea = self.form_layout.labelForField(self.txt_tarea)
+        lbl_equipos = self.form_layout.labelForField(self.txt_equipos)
+        if tipo in ("PROTOCOLO_KARIN", "MATRIZ_KARIN"):
+            if lbl_cargo: lbl_cargo.setText("Área / Cargo:")
+            self.txt_cargo.setPlaceholderText("Ej: Toda la organización / Atención a público")
+            if lbl_tarea: lbl_tarea.setText("Contexto / Público:")
+            self.txt_tarea.setPlaceholderText("Ej: Atención presencial a clientes, turnos, terreno")
+            if lbl_equipos: lbl_equipos.setText("Entorno / Canales:")
+            self.txt_equipos.setPlaceholderText("Dotación, sucursales, trabajo aislado o canales internos...")
+            self.chk_genero.setText("Incluir perspectiva de género y grupos vulnerables (D.S. N° 21)")
+        else:
+            if lbl_cargo: lbl_cargo.setText("Cargo evaluado:")
+            self.txt_cargo.setPlaceholderText("Ej: Técnico electromecánico")
+            if lbl_tarea: lbl_tarea.setText("Tarea específica:")
+            self.txt_tarea.setPlaceholderText("Ej: Soldadura MIG en estructura metálica")
+            if lbl_equipos: lbl_equipos.setText("Equipos / Sustancias:")
+            self.txt_equipos.setPlaceholderText("Herramientas, maquinaria, sustancias químicas o entorno...")
+            self.chk_genero.setText("Incluir enfoque de género (Art. 7 DS 44)")
 
     def refresh_companies_combo(self):
         self.cmb_empresa_guardada.blockSignals(True)
@@ -396,24 +436,31 @@ class GeneratorPage(QWidget):
         return data
 
     def start_generation(self):
-        if not self.txt_cargo.text().strip() or not self.txt_tarea.text().strip():
-            QMessageBox.warning(
-                self,
-                "Campos requeridos",
-                "Ingresa al menos el cargo evaluado y la tarea específica.",
-            )
+        tipo_doc = self.cmb_tipo.currentText().split(" ")[0]
+        cargo_txt = self.txt_cargo.text().strip()
+        tarea_txt = self.txt_tarea.text().strip()
+
+        if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN"):
+            if not cargo_txt:
+                cargo_txt = "Toda la organización"
+            if not tarea_txt and not self.txt_rubro.text().strip():
+                QMessageBox.warning(self, "Campos requeridos", "Ingresa al menos el rubro o el contexto operativo.")
+                return
+            if not tarea_txt:
+                tarea_txt = f"Operaciones habituales del rubro {self.txt_rubro.text().strip()}"
+        elif not cargo_txt or not tarea_txt:
+            QMessageBox.warning(self, "Campos requeridos", "Ingresa al menos el cargo evaluado y la tarea específica.")
             return
 
         cfg = self.db.obtener_configuracion()
         modelo_activo = cfg.get("gemini_model", "gemini-3.5-flash-lite")
-
         empresa_nombre = self.txt_empresa.text().strip() or "Empresa Genérica"
         payload = {
-            "tipo_documento": self.cmb_tipo.currentText().split(" ")[0],
+            "tipo_documento": tipo_doc,
             "empresa": empresa_nombre,
             "rubro": self.txt_rubro.text().strip(),
-            "cargo": self.txt_cargo.text().strip(),
-            "tarea": self.txt_tarea.text().strip(),
+            "cargo": cargo_txt,
+            "tarea": tarea_txt,
             "equipos": self.txt_equipos.toPlainText().strip(),
             "enfoque_genero": self.chk_genero.isChecked(),
         }
@@ -464,56 +511,60 @@ class GeneratorPage(QWidget):
         self.btn_exportar_pdf.setEnabled(True)
         self.txt_resultado.setPlainText(json.dumps(data, indent=2, ensure_ascii=False))
 
-        if "filas" in data:
-            self._populate_miper_table(data["filas"])
+        if "filas_karin" in data:
+            self._populate_matrix_table(data["filas_karin"], KARIN_COLUMNS)
+            self.tabs.setCurrentIndex(0)
+        elif "filas" in data:
+            self._populate_matrix_table(data["filas"], MIPER_COLUMNS)
             self.tabs.setCurrentIndex(0)
         else:
             self.table_miper.setRowCount(0)
             self.tabs.setCurrentIndex(1)
 
-    def _populate_miper_table(self, filas: list[dict]):
+    def _populate_matrix_table(self, filas: list[dict], columns: list[tuple[str, str]]):
         self._updating_table = True
+        self.table_miper.setColumnCount(len(columns))
+        self.table_miper.setHorizontalHeaderLabels([col[1] for col in columns])
         self.table_miper.setRowCount(len(filas))
 
         for row_idx, fila in enumerate(filas):
-            for col_idx, (key, _) in enumerate(MIPER_COLUMNS):
+            for col_idx, (key, _) in enumerate(columns):
                 val = fila.get(key, "")
-                if isinstance(val, list):
-                    val_str = ", ".join(str(x) for x in val)
-                else:
-                    val_str = str(val)
-
+                val_str = ", ".join(str(x) for x in val) if isinstance(val, list) else str(val)
                 item = QTableWidgetItem(val_str)
                 if key in ("probabilidad", "severidad", "nivel_riesgo_inicial"):
                     item.setTextAlignment(Qt.AlignCenter)
-
                 if key == "nivel_riesgo_inicial":
                     item.setFlags(item.flags() & ~Qt.ItemIsEditable)
                     if val_str in RISK_BG_QT:
                         item.setBackground(RISK_BG_QT[val_str])
-
                 self.table_miper.setItem(row_idx, col_idx, item)
 
         self.table_miper.resizeColumnsToContents()
-        for col_idx in range(len(MIPER_COLUMNS)):
+        for col_idx in range(len(columns)):
             if self.table_miper.columnWidth(col_idx) > 260:
                 self.table_miper.setColumnWidth(col_idx, 260)
-
         self._updating_table = False
 
-    def on_miper_cell_changed(self, item: QTableWidgetItem):
-        if self._updating_table or not self.current_data or "filas" not in self.current_data:
+    def on_matrix_cell_changed(self, item: QTableWidgetItem):
+        if self._updating_table or not self.current_data:
+            return
+        if "filas_karin" in self.current_data:
+            rows_key, columns, nivel_col_idx = "filas_karin", KARIN_COLUMNS, 7
+        elif "filas" in self.current_data:
+            rows_key, columns, nivel_col_idx = "filas", MIPER_COLUMNS, 8
+        else:
             return
 
-        row = item.row()
-        col = item.column()
-        key = MIPER_COLUMNS[col][0]
+        row, col = item.row(), item.column()
+        if row >= len(self.current_data[rows_key]) or col >= len(columns):
+            return
+        key = columns[col][0]
         new_val = item.text().strip()
 
         self._updating_table = True
         try:
-            fila_dict = self.current_data["filas"][row]
-
+            fila_dict = self.current_data[rows_key][row]
             if key in ("probabilidad", "severidad"):
                 try:
                     num = max(1, min(4, int(new_val)))
@@ -521,26 +572,18 @@ class GeneratorPage(QWidget):
                     num = 2
                 fila_dict[key] = num
                 item.setText(str(num))
-
-                prob = int(fila_dict.get("probabilidad", 2))
-                sev = int(fila_dict.get("severidad", 2))
-                nuevo_nivel = calcular_nivel_riesgo(prob, sev)
+                nuevo_nivel = calcular_nivel_riesgo(int(fila_dict.get("probabilidad", 2)), int(fila_dict.get("severidad", 2)))
                 fila_dict["nivel_riesgo_inicial"] = nuevo_nivel
-
-                nivel_item = self.table_miper.item(row, 8)
+                nivel_item = self.table_miper.item(row, nivel_col_idx)
                 if nivel_item:
                     nivel_item.setText(nuevo_nivel)
                     if nuevo_nivel in RISK_BG_QT:
                         nivel_item.setBackground(RISK_BG_QT[nuevo_nivel])
-
             elif key == "epp_requeridos":
                 fila_dict[key] = [x.strip() for x in new_val.split(",") if x.strip()]
             else:
                 fila_dict[key] = new_val
-
-            self.txt_resultado.setPlainText(
-                json.dumps(self.current_data, indent=2, ensure_ascii=False)
-            )
+            self.txt_resultado.setPlainText(json.dumps(self.current_data, indent=2, ensure_ascii=False))
         finally:
             self._updating_table = False
 
@@ -566,7 +609,11 @@ class GeneratorPage(QWidget):
             return None
 
     def _build_suggested_filename(self, data: dict, ext: str) -> str:
-        if "filas" in data:
+        if "filas_karin" in data:
+            base = f"Matriz_Ley_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "procedimiento_investigacion_y_plazos" in data:
+            base = f"Protocolo_Ley_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "filas" in data:
             base = f"MIPER_{data.get('cargo_evaluado', 'Cargo').replace(' ', '_')}"
         elif "secuencia_trabajo_seguro" in data:
             base = f"PTS_{data.get('empresa', 'Empresa').replace(' ', '_')}"
@@ -581,7 +628,7 @@ class GeneratorPage(QWidget):
 
         logo_path = self._resolve_logo_path(self.txt_empresa.text().strip(), data)
 
-        if "filas" in data:
+        if "filas" in data or "filas_karin" in data:
             filtro = "Archivo Excel (*.xlsx)"
             nombre_sugerido = self._build_suggested_filename(data, "xlsx")
         else:
@@ -1049,7 +1096,7 @@ class SettingsPage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Vigía SST — Gestión Preventiva DS 44")
+        self.setWindowTitle("Vigía SST — Gestión Preventiva DS 44 & Ley Karin")
         self.resize(1260, 750)
 
         ico_file = resource_path(os.path.join("assets", "vigia_sst.ico"))
@@ -1077,7 +1124,7 @@ class MainWindow(QMainWindow):
         lbl_brand.setObjectName("SidebarTitle")
         side_layout.addWidget(lbl_brand)
 
-        lbl_sub = QLabel("Gestión Preventiva DS 44")
+        lbl_sub = QLabel("DS 44 & Ley Karin (21.643)")
         lbl_sub.setObjectName("SidebarSubtitle")
         side_layout.addWidget(lbl_sub)
 

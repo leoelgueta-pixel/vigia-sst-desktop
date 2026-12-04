@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 import math
 import os
 import struct
@@ -236,7 +236,7 @@ def exportar_miper_excel(
         ws["L2"] = "Fecha:"
         ws["L2"].font = font_meta_bold
         ws["L2"].alignment = Alignment(horizontal="right", vertical="center")
-        ws.merge_cells("M2:N2")
+        ws["M2:N2"]
         ws["M2"] = datetime.now().strftime("%d-%m-%Y")
         ws["M2"].font = font_meta_val
 
@@ -332,7 +332,6 @@ def exportar_miper_excel(
                 cell.fill = PatternFill("solid", fgColor=RISK_COLORS[nivel])
                 cell.font = Font(name="Calibri", size=10, bold=True)
 
-    # --- BLOQUE DE FIRMAS AL PIE DE LA MATRIZ ---
     sig_hdr_row = last_row + 2
     sig_body_row = sig_hdr_row + 1
     ws.row_dimensions[sig_hdr_row].height = 24
@@ -342,6 +341,240 @@ def exportar_miper_excel(
         ("A", "D", "ELABORÓ (Prevención de Riesgos)", _formatear_bloque_prevencionista(data)),
         ("E", "I", "REVISÓ (Jefatura / Supervisión)", "\nNombre:\nCargo:\nFirma: ________________________"),
         ("J", "N", "APROBÓ (Gerencia / Representante Legal)", "\nNombre:\nCargo:\nFirma: ________________________"),
+    ]
+    for col_start, col_end, titulo_sig, texto_sig in bloques_firma:
+        ws.merge_cells(f"{col_start}{sig_hdr_row}:{col_end}{sig_hdr_row}")
+        ws.merge_cells(f"{col_start}{sig_body_row}:{col_end}{sig_body_row}")
+
+        c_hdr = ws[f"{col_start}{sig_hdr_row}"]
+        c_hdr.value = titulo_sig
+        c_hdr.font = font_table_header
+        c_hdr.fill = fill_header_dark
+        c_hdr.alignment = Alignment(horizontal="center", vertical="center")
+
+        c_body = ws[f"{col_start}{sig_body_row}"]
+        c_body.value = texto_sig
+        c_body.font = font_cell
+        c_body.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+
+        start_idx = openpyxl.utils.column_index_from_string(col_start)
+        end_idx = openpyxl.utils.column_index_from_string(col_end)
+        for c_i in range(start_idx, end_idx + 1):
+            ws.cell(row=sig_hdr_row, column=c_i).border = border_cell
+            ws.cell(row=sig_body_row, column=c_i).border = border_cell
+
+    wb.save(filepath)
+    return filepath
+
+
+# ==============================================================================
+# 1B. EXPORTADOR EXCEL (.XLSX) PARA MATRIZ LEY KARIN (LEY 21.643 / DS 21)
+# ==============================================================================
+def exportar_matriz_karin_excel(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Matriz Riesgos Ley Karin"
+
+    logo_real = logo_path or data.get("logo_path") or ""
+    tiene_logo = bool(logo_real and os.path.isfile(logo_real) and XLImage is not None)
+
+    font_title = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
+    fill_header_dark = PatternFill("solid", fgColor="1E293B")
+    fill_table_header = PatternFill("solid", fgColor="6D28D9")
+    font_table_header = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    font_meta_bold = Font(name="Calibri", size=10, bold=True, color="0F172A")
+    font_meta_val = Font(name="Calibri", size=10, color="0F172A")
+    font_cell = Font(name="Calibri", size=10, color="0F172A")
+
+    thin_side = Side(style="thin", color="CBD5E1")
+    border_cell = Border(
+        left=thin_side, right=thin_side, top=thin_side, bottom=thin_side
+    )
+
+    titulo_txt = data.get(
+        "titulo_matriz",
+        "MATRIZ DE RIESGOS PSICOSOCIALES, ACOSO Y VIOLENCIA EN EL TRABAJO (LEY 21.643 / DS 21)",
+    )
+    normativa_txt = ", ".join(
+        data.get(
+            "normativa_aplicable",
+            ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Circular SUSESO N° 3813"],
+        )
+    )
+
+    if tiene_logo:
+        ws.merge_cells("A1:B3")
+        for r in (1, 2, 3):
+            ws[f"A{r}"].border = border_cell
+            ws[f"B{r}"].border = border_cell
+
+        ws.merge_cells("C1:L1")
+        ws["C1"] = titulo_txt
+        ws["C1"].font = font_title
+        ws["C1"].fill = fill_header_dark
+        ws["C1"].alignment = Alignment(horizontal="center", vertical="center")
+
+        ws["C2"] = "Empresa:"
+        ws["C2"].font = font_meta_bold
+        ws.merge_cells("D2:E2")
+        ws["D2"] = data.get("empresa", "")
+        ws["D2"].font = font_meta_val
+
+        ws["F2"] = "Rubro:"
+        ws["F2"].font = font_meta_bold
+        ws["G2"] = data.get("rubro", "")
+        ws["G2"].font = font_meta_val
+
+        ws["H2"] = "Área / Cargo:"
+        ws["H2"].font = font_meta_bold
+        ws.merge_cells("I2:J2")
+        ws["I2"] = data.get("area_o_cargo_evaluado", "")
+        ws["I2"].font = font_meta_val
+
+        ws["K2"] = "Fecha:"
+        ws["K2"].font = font_meta_bold
+        ws["L2"] = datetime.now().strftime("%d-%m-%Y")
+        ws["L2"].font = font_meta_val
+
+        ws.merge_cells("C3:D3")
+        ws["C3"] = "Marco Legal:"
+        ws["C3"].font = font_meta_bold
+        ws.merge_cells("E3:L3")
+        ws["E3"] = normativa_txt
+        ws["E3"].font = font_meta_val
+        ws["E3"].alignment = Alignment(wrap_text=True, vertical="center")
+
+        try:
+            xl_img = XLImage(logo_real)
+            w_px, h_px = _calcular_tamano_proporcional(logo_real, max_w=210, max_h=74)
+            xl_img.width = w_px
+            xl_img.height = h_px
+            ws.add_image(xl_img, "A1")
+        except Exception:
+            pass
+    else:
+        ws.merge_cells("A1:L1")
+        ws["A1"] = titulo_txt
+        ws["A1"].font = font_title
+        ws["A1"].fill = fill_header_dark
+        ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
+
+        ws["A2"] = "Empresa:"
+        ws["A2"].font = font_meta_bold
+        ws.merge_cells("B2:C2")
+        ws["B2"] = data.get("empresa", "")
+        ws["B2"].font = font_meta_val
+
+        ws["D2"] = "Rubro:"
+        ws["D2"].font = font_meta_bold
+        ws.merge_cells("E2:F2")
+        ws["E2"] = data.get("rubro", "")
+        ws["E2"].font = font_meta_val
+
+        ws["G2"] = "Área / Cargo:"
+        ws["G2"].font = font_meta_bold
+        ws.merge_cells("H2:J2")
+        ws["H2"] = data.get("area_o_cargo_evaluado", "")
+        ws["H2"].font = font_meta_val
+
+        ws["K2"] = "Fecha:"
+        ws["K2"].font = font_meta_bold
+        ws["L2"] = datetime.now().strftime("%d-%m-%Y")
+        ws["L2"].font = font_meta_val
+
+        ws.merge_cells("A3:B3")
+        ws["A3"] = "Marco Legal:"
+        ws["A3"].font = font_meta_bold
+        ws.merge_cells("C3:L3")
+        ws["C3"] = normativa_txt
+        ws["C3"].font = font_meta_val
+        ws["C3"].alignment = Alignment(wrap_text=True, vertical="center")
+
+    ws.row_dimensions[1].height = 34
+    ws.row_dimensions[2].height = 24
+    ws.row_dimensions[3].height = 30
+
+    headers = [
+        "Área / Puesto Evaluado",
+        "Factor de Riesgo Psicosocial / Violencia",
+        "Tipo de Conducta (Ley 21.643)",
+        "Situación o Exposición Detectada",
+        "Perspectiva de Género y Vulnerabilidad (DS 21)",
+        "Prob.",
+        "Sev.",
+        "Nivel Riesgo",
+        "Medidas Preventivas Organizacionales / Ambientales",
+        "Medida de Resguardo Inmediata",
+        "Responsable",
+        "Periodicidad",
+    ]
+
+    col_widths = [20, 26, 22, 28, 30, 8, 8, 14, 34, 30, 20, 16]
+    for i, width in enumerate(col_widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+
+    header_row = 5
+    ws.row_dimensions[header_row].height = 30
+    for col_idx, text in enumerate(headers, start=1):
+        cell = ws.cell(row=header_row, column=col_idx, value=text)
+        cell.font = font_table_header
+        cell.fill = fill_table_header
+        cell.alignment = Alignment(
+            horizontal="center", vertical="center", wrap_text=True
+        )
+        cell.border = border_cell
+
+    filas = data.get("filas_karin", [])
+    last_row = header_row
+    for idx, fila in enumerate(filas, start=header_row + 1):
+        last_row = idx
+        nivel = fila.get("nivel_riesgo_inicial", "Moderado")
+
+        valores = [
+            fila.get("area_o_puesto", ""),
+            fila.get("factor_riesgo_psicosocial_violencia", ""),
+            fila.get("tipo_conducta_o_manifestacion", ""),
+            fila.get("situacion_riesgo_detectada", ""),
+            fila.get("perspectiva_genero_y_vulnerabilidad", ""),
+            fila.get("probabilidad", ""),
+            fila.get("severidad", ""),
+            nivel,
+            fila.get("medidas_preventivas_organizacionales", ""),
+            fila.get("medida_resguardo_inmediata", ""),
+            fila.get("responsable_implementacion", ""),
+            fila.get("periodicidad_control", ""),
+        ]
+
+        ws.row_dimensions[idx].height = _calcular_altura_fila(valores, col_widths)
+
+        for col_idx, val in enumerate(valores, start=1):
+            cell = ws.cell(row=idx, column=col_idx, value=val)
+            cell.font = font_cell
+            cell.border = border_cell
+            if col_idx in (6, 7, 8):
+                cell.alignment = Alignment(
+                    horizontal="center", vertical="center", wrap_text=True
+                )
+            else:
+                cell.alignment = Alignment(
+                    horizontal="left", vertical="top", wrap_text=True
+                )
+
+            if col_idx == 8 and nivel in RISK_COLORS:
+                cell.fill = PatternFill("solid", fgColor=RISK_COLORS[nivel])
+                cell.font = Font(name="Calibri", size=10, bold=True)
+
+    sig_hdr_row = last_row + 2
+    sig_body_row = sig_hdr_row + 1
+    ws.row_dimensions[sig_hdr_row].height = 24
+    ws.row_dimensions[sig_body_row].height = 76
+
+    bloques_firma = [
+        ("A", "D", "ELABORÓ (Prevención de Riesgos)", _formatear_bloque_prevencionista(data)),
+        ("E", "H", "REVISÓ (Comité Paritario / RR.HH.)", "\nNombre:\nCargo:\nFirma: ________________________"),
+        ("I", "L", "APROBÓ (Gerencia / Representante Legal)", "\nNombre:\nCargo:\nFirma: ________________________"),
     ]
     for col_start, col_end, titulo_sig, texto_sig in bloques_firma:
         ws.merge_cells(f"{col_start}{sig_hdr_row}:{col_end}{sig_hdr_row}")
@@ -760,16 +993,119 @@ def exportar_irl_word(
     return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
 
 
+def exportar_protocolo_karin_word(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(
+        data.get(
+            "marco_legal",
+            ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Código del Trabajo Art. 2° y 211-A"],
+        )
+    )
+    parts = [
+        _xml_paragraph(
+            data.get(
+                "titulo_protocolo",
+                "PROTOCOLO DE PREVENCIÓN DEL ACOSO SEXUAL, LABORAL Y VIOLENCIA EN EL TRABAJO (LEY 21.643)",
+            ),
+            bold=True,
+            size_pt=14.5,
+            color="1E293B",
+            align="center",
+            space_after=140,
+        ),
+        _xml_mixed_paragraph(
+            [
+                ("Empresa: ", True),
+                (f"{data.get('empresa', '')}   |   ", False),
+                ("Rubro: ", True),
+                (f"{data.get('rubro', '')}\n", False),
+                ("Código: ", True),
+                (f"{data.get('codigo_sugerido', 'PROT-LK-001')}   |   ", False),
+                ("Fecha Emisión: ", True),
+                (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+                ("Marco Normativo: ", True),
+                (marco_txt, False),
+            ]
+        ),
+        _xml_heading("1. OBJETIVO Y ALCANCE"),
+        _xml_paragraph(data.get("objetivo_y_alcance", "")),
+        _xml_heading("2. DEFINICIONES LEGALES Y CONDUCTAS PROHIBIDAS (ART. 2° CÓDIGO DEL TRABAJO)"),
+    ]
+
+    def_rows = [
+        [d.get("concepto", ""), d.get("definicion_legal_y_ejemplos", "")]
+        for d in data.get("definiciones_legales", [])
+    ]
+    parts.append(_xml_table(["Concepto / Figura Legal", "Definición y Ejemplos en el Rubro"], def_rows))
+
+    parts.append(_xml_heading("3. DIAGNÓSTICO DE RIESGOS PSICOSOCIALES Y DE VIOLENCIA DEL RUBRO"))
+    parts.append(_xml_paragraph(data.get("diagnostico_riesgos_rubro", "")))
+
+    parts.append(_xml_heading("4. MEDIDAS PREVENTIVAS ORGANIZACIONALES Y AMBIENTALES (D.S. N° 21)"))
+    for med in data.get("medidas_preventivas_organizacionales", []):
+        parts.append(_xml_bullet(med))
+
+    parts.append(_xml_heading("5. CANALES DE DENUNCIA, CONFIDENCIALIDAD Y PERSPECTIVA DE GÉNERO"))
+    for canal in data.get("canales_denuncia_y_confidencialidad", []):
+        parts.append(_xml_bullet(canal))
+
+    parts.append(_xml_heading("6. MEDIDAS DE RESGUARDO INMEDIATAS Y ATENCIÓN TEMPRANA"))
+    for resg in data.get("medidas_resguardo_inmediatas", []):
+        parts.append(_xml_bullet(resg))
+
+    parts.append(_xml_heading("7. PROCEDIMIENTO DE INVESTIGACIÓN Y PLAZOS LEGALES"))
+    etapas_rows = [
+        [
+            e.get("etapa", ""),
+            e.get("plazo_legal", ""),
+            e.get("acciones_obligatorias", ""),
+        ]
+        for e in data.get("procedimiento_investigacion_y_plazos", [])
+    ]
+    parts.append(
+        _xml_table(["Etapa del Procedimiento", "Plazo Legal", "Acciones Obligatorias"], etapas_rows)
+    )
+
+    parts.append(_xml_heading("8. DIFUSIÓN, CAPACITACIÓN Y SEGUIMIENTO"))
+    parts.append(_xml_paragraph(data.get("difusion_y_seguimiento", "")))
+
+    parts.append(_xml_heading("9. CONTROL DE FIRMAS Y APROBACIÓN"))
+    parts.append(
+        _xml_table(
+            [
+                "ELABORÓ (Prevención de Riesgos)",
+                "REVISÓ (Comité Paritario / RR.HH.)",
+                "APROBÓ (Gerencia / Representante Legal)",
+            ],
+            [
+                [
+                    _formatear_bloque_prevencionista(data),
+                    "\n\nNombre:\nCargo:\nFirma:",
+                    "\n\nNombre:\nCargo:\nFirma:",
+                ]
+            ],
+        )
+    )
+
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
 def exportar_documento(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
+    if "filas_karin" in data:
+        return exportar_matriz_karin_excel(data, filepath, logo_path=logo_path)
+    if "procedimiento_investigacion_y_plazos" in data:
+        return exportar_protocolo_karin_word(data, filepath, logo_path=logo_path)
     if "filas" in data:
         return exportar_miper_excel(data, filepath, logo_path=logo_path)
     if "secuencia_trabajo_seguro" in data:
         return exportar_pts_word(data, filepath, logo_path=logo_path)
     if "riesgos_laborales_informados" in data:
         return exportar_irl_word(data, filepath, logo_path=logo_path)
-    raise ValueError("El formato del documento JSON no corresponde a MIPER, PTS ni IRL.")
+    raise ValueError("El formato del documento JSON no corresponde a un tipo soportado.")
 
 
 # ==============================================================================
@@ -912,6 +1248,132 @@ def _render_miper_html(data: dict, logo_path: str | None = None) -> str:
                     <th>ELABORÓ (Prevención de Riesgos)</th>
                     <th>REVISÓ (Jefatura / Supervisión)</th>
                     <th>APROBÓ (Gerencia / Administración)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{firma_prev_html}</td>
+                    <td><br/>Nombre:<br/>Cargo:<br/>Firma: ________________________</td>
+                    <td><br/>Nombre:<br/>Cargo:<br/>Firma: ________________________</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
+def _render_matriz_karin_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path, max_w=135, max_h=55)
+    titulo = _html_escape(
+        data.get(
+            "titulo_matriz",
+            "MATRIZ DE RIESGOS PSICOSOCIALES, ACOSO Y VIOLENCIA EN EL TRABAJO (LEY 21.643 / DS 21)",
+        )
+    )
+    empresa = _html_escape(data.get("empresa", ""))
+    rubro = _html_escape(data.get("rubro", ""))
+    area = _html_escape(data.get("area_o_cargo_evaluado", ""))
+    fecha = datetime.now().strftime("%d-%m-%Y")
+    normativa = _html_escape(
+        ", ".join(
+            data.get(
+                "normativa_aplicable",
+                ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Circular SUSESO N° 3813"],
+            )
+        )
+    )
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+
+    logo_cell = (
+        f'<td rowspan="3" width="150" align="center" valign="middle" '
+        f'style="border:1px solid #cbd5e1; padding:6px;">{logo_html}</td>'
+        if logo_html
+        else ""
+    )
+
+    rows_html = []
+    for fila in data.get("filas_karin", []):
+        nivel = fila.get("nivel_riesgo_inicial", "Moderado")
+        bg_hex = f"#{RISK_COLORS.get(nivel, 'FFFFFF')}"
+        rows_html.append(
+            "<tr>"
+            f"<td>{_html_escape(fila.get('area_o_puesto', ''))}</td>"
+            f"<td>{_html_escape(fila.get('factor_riesgo_psicosocial_violencia', ''))}</td>"
+            f"<td>{_html_escape(fila.get('tipo_conducta_o_manifestacion', ''))}</td>"
+            f"<td>{_html_escape(fila.get('situacion_riesgo_detectada', ''))}</td>"
+            f"<td>{_html_escape(fila.get('perspectiva_genero_y_vulnerabilidad', ''))}</td>"
+            f'<td align="center">{_html_escape(fila.get("probabilidad", ""))}</td>'
+            f'<td align="center">{_html_escape(fila.get("severidad", ""))}</td>'
+            f'<td align="center" style="background-color:{bg_hex}; font-weight:bold;">{_html_escape(nivel)}</td>'
+            f"<td>{_html_escape(fila.get('medidas_preventivas_organizacionales', ''))}</td>"
+            f"<td>{_html_escape(fila.get('medida_resguardo_inmediata', ''))}</td>"
+            f"<td>{_html_escape(fila.get('responsable_implementacion', ''))}</td>"
+            f"<td>{_html_escape(fila.get('periodicidad_control', ''))}</td>"
+            "</tr>"
+        )
+
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 7.5pt; }}
+        table.meta {{ width: 100%; border-collapse: collapse; margin-bottom: 8px; }}
+        table.meta td {{ border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 8pt; }}
+        .banner {{ background-color: #1e293b; color: #ffffff; font-size: 11pt; font-weight: bold; text-align: center; padding: 7px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; }}
+        table.grid th {{ background-color: #6d28d9; color: #ffffff; border: 1px solid #5b21b6; padding: 4px; font-size: 7pt; text-align: center; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 4px; vertical-align: top; font-size: 7pt; }}
+        table.sigs {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
+        table.sigs th {{ background-color: #1e293b; color: #ffffff; border: 1px solid #cbd5e1; padding: 4px; font-size: 7.5pt; }}
+        table.sigs td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 7.5pt; width: 33.3%; }}
+    </style>
+    </head>
+    <body>
+        <table class="meta">
+            <tr>
+                {logo_cell}
+                <td colspan="6" class="banner">{titulo}</td>
+            </tr>
+            <tr>
+                <td><b>Empresa:</b></td><td>{empresa}</td>
+                <td><b>Rubro:</b></td><td>{rubro}</td>
+                <td><b>Área / Cargo:</b></td><td>{area} ({fecha})</td>
+            </tr>
+            <tr>
+                <td><b>Marco Legal:</b></td>
+                <td colspan="5">{normativa}</td>
+            </tr>
+        </table>
+
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>Área / Puesto</th>
+                    <th>Factor Riesgo Psicosocial / Violencia</th>
+                    <th>Tipo Conducta (Ley 21.643)</th>
+                    <th>Situación Detectada</th>
+                    <th>Perspectiva Género (DS 21)</th>
+                    <th>Prob.</th>
+                    <th>Sev.</th>
+                    <th>Nivel Riesgo</th>
+                    <th>Medidas Preventivas Organizacionales</th>
+                    <th>Resguardo Inmediato</th>
+                    <th>Responsable</th>
+                    <th>Periodicidad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {''.join(rows_html)}
+            </tbody>
+        </table>
+
+        <table class="sigs">
+            <thead>
+                <tr>
+                    <th>ELABORÓ (Prevención de Riesgos)</th>
+                    <th>REVISÓ (Comité Paritario / RR.HH.)</th>
+                    <th>APROBÓ (Gerencia / Representante Legal)</th>
                 </tr>
             </thead>
             <tbody>
@@ -1121,12 +1583,146 @@ def _render_irl_html(data: dict, logo_path: str | None = None) -> str:
     """
 
 
+def _render_protocolo_karin_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(
+        ", ".join(
+            data.get(
+                "marco_legal",
+                ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Código del Trabajo Art. 2° y 211-A"],
+            )
+        )
+    )
+
+    def_rows = "".join(
+        "<tr>"
+        f"<td><b>{_html_escape(d.get('concepto', ''))}</b></td>"
+        f"<td>{_html_escape(d.get('definicion_legal_y_ejemplos', ''))}</td>"
+        "</tr>"
+        for d in data.get("definiciones_legales", [])
+    )
+
+    med_li = "".join(
+        f"<li>{_html_escape(m)}</li>" for m in data.get("medidas_preventivas_organizacionales", [])
+    )
+    canales_li = "".join(
+        f"<li>{_html_escape(c)}</li>" for c in data.get("canales_denuncia_y_confidencialidad", [])
+    )
+    resg_li = "".join(
+        f"<li>{_html_escape(r)}</li>" for r in data.get("medidas_resguardo_inmediatas", [])
+    )
+
+    etapas_rows = "".join(
+        "<tr>"
+        f"<td><b>{_html_escape(e.get('etapa', ''))}</b></td>"
+        f'<td align="center"><b>{_html_escape(e.get("plazo_legal", ""))}</b></td>'
+        f"<td>{_html_escape(e.get('acciones_obligatorias', ''))}</td>"
+        "</tr>"
+        for e in data.get("procedimiento_investigacion_y_plazos", [])
+    )
+
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }}
+        h1 {{ text-align: center; color: #1e293b; font-size: 13.5pt; margin-bottom: 6px; }}
+        h2 {{ color: #1e293b; font-size: 10.5pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-top: 12px; margin-bottom: 5px; }}
+        .meta {{ background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; margin-bottom: 10px; }}
+        ul {{ margin-top: 3px; margin-bottom: 6px; padding-left: 18px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; margin-top: 6px; }}
+        table.grid th {{ background-color: #6d28d9; color: #ffffff; border: 1px solid #cbd5e1; padding: 5px; font-size: 8.5pt; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 8.5pt; }}
+    </style>
+    </head>
+    <body>
+        {logo_block}
+        <h1>{_html_escape(data.get("titulo_protocolo", "PROTOCOLO DE PREVENCIÓN LEY KARIN (LEY 21.643)"))}</h1>
+        <div class="meta">
+            <b>Empresa:</b> {_html_escape(data.get("empresa", ""))} &nbsp;|&nbsp;
+            <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/>
+            <b>Código:</b> {_html_escape(data.get("codigo_sugerido", "PROT-LK-001"))} &nbsp;|&nbsp;
+            <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/>
+            <b>Marco Legal:</b> {marco_txt}
+        </div>
+
+        <h2>1. OBJETIVO Y ALCANCE</h2>
+        <p>{_html_escape(data.get("objetivo_y_alcance", ""))}</p>
+
+        <h2>2. DEFINICIONES LEGALES Y CONDUCTAS PROHIBIDAS</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th width="170">Concepto / Figura Legal</th>
+                    <th>Definición Legal y Ejemplos en el Rubro</th>
+                </tr>
+            </thead>
+            <tbody>{def_rows}</tbody>
+        </table>
+
+        <h2>3. DIAGNÓSTICO DE RIESGOS PSICOSOCIALES Y DE VIOLENCIA DEL RUBRO</h2>
+        <p>{_html_escape(data.get("diagnostico_riesgos_rubro", ""))}</p>
+
+        <h2>4. MEDIDAS PREVENTIVAS ORGANIZACIONALES Y AMBIENTALES (D.S. N° 21)</h2>
+        <ul>{med_li}</ul>
+
+        <h2>5. CANALES DE DENUNCIA, CONFIDENCIALIDAD Y PERSPECTIVA DE GÉNERO</h2>
+        <ul>{canales_li}</ul>
+
+        <h2>6. MEDIDAS DE RESGUARDO INMEDIATAS Y ATENCIÓN TEMPRANA</h2>
+        <ul>{resg_li}</ul>
+
+        <h2>7. PROCEDIMIENTO DE INVESTIGACIÓN Y PLAZOS LEGALES</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th width="160">Etapa</th>
+                    <th width="110">Plazo Legal</th>
+                    <th>Acciones Obligatorias</th>
+                </tr>
+            </thead>
+            <tbody>{etapas_rows}</tbody>
+        </table>
+
+        <h2>8. DIFUSIÓN, CAPACITACIÓN Y SEGUIMIENTO</h2>
+        <p>{_html_escape(data.get("difusion_y_seguimiento", ""))}</p>
+
+        <h2>9. CONTROL DE FIRMAS Y APROBACIÓN</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>ELABORÓ (Prevención de Riesgos)</th>
+                    <th>REVISÓ (Comité Paritario / RR.HH.)</th>
+                    <th>APROBÓ (Gerencia / Representante Legal)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{firma_prev_html}</td>
+                    <td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td>
+                    <td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
 def exportar_documento_pdf(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
     logo_real = logo_path or data.get("logo_path")
 
-    if "filas" in data:
+    if "filas_karin" in data:
+        html = _render_matriz_karin_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Landscape
+    elif "procedimiento_investigacion_y_plazos" in data:
+        html = _render_protocolo_karin_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "filas" in data:
         html = _render_miper_html(data, logo_path=logo_real)
         orientation = QPageLayout.Orientation.Landscape
     elif "secuencia_trabajo_seguro" in data:
@@ -1136,7 +1732,7 @@ def exportar_documento_pdf(
         html = _render_irl_html(data, logo_path=logo_real)
         orientation = QPageLayout.Orientation.Portrait
     else:
-        raise ValueError("El formato del documento JSON no corresponde a MIPER, PTS ni IRL.")
+        raise ValueError("El formato del documento JSON no corresponde a un tipo soportado.")
 
     writer = QPdfWriter(filepath)
     writer.setResolution(96)

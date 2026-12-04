@@ -1,4 +1,4 @@
-from typing import Literal
+﻿from typing import Literal
 from pydantic import BaseModel, Field
 
 
@@ -124,3 +124,101 @@ class DocumentoPTS(BaseModel):
     )
     prohibiciones_seguridad: list[str]
     actuacion_ante_emergencias: str
+
+
+# ==============================================================================
+# 4. ESQUEMA PARA PROTOCOLO DE PREVENCIÓN LEY KARIN (Ley 21.643 / DS 21)
+# ==============================================================================
+class DefinicionKarin(BaseModel):
+    concepto: str = Field(
+        ..., description="Acoso Sexual, Acoso Laboral, Violencia en el Trabajo por Terceros, o Conductas Sexistas / Incivismo."
+    )
+    definicion_legal_y_ejemplos: str = Field(
+        ..., description="Definición conforme al Art. 2° del Código del Trabajo y ejemplos prácticos aplicados al rubro de la empresa."
+    )
+
+
+class EtapaInvestigacionKarin(BaseModel):
+    etapa: str = Field(..., description="Nombre de la etapa del procedimiento de denuncia e investigación.")
+    plazo_legal: str = Field(..., description="Plazo obligatorio según Ley 21.643 y DS 21 (ej: Inmediato, 3 días hábiles, 30 días).")
+    acciones_obligatorias: str = Field(..., description="Gestiones confidenciales, resguardo y derechos de las partes.")
+
+
+class DocumentoProtocoloKarin(BaseModel):
+    titulo_protocolo: str
+    codigo_sugerido: str = Field(..., description="Ej: PROT-LK-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str] = Field(
+        ..., description="Ley N° 21.643, DS N° 21 Mintrab, Código del Trabajo Art. 2° y 211-A, Circular SUSESO N° 3813."
+    )
+    objetivo_y_alcance: str = Field(
+        ..., description="Objetivo preventivo y cobertura a trabajadores, jefaturas, clientes, proveedores y usuarios."
+    )
+    definiciones_legales: list[DefinicionKarin] = Field(
+        ..., description="Definiciones obligatorias de Acoso Sexual, Acoso Laboral, Violencia de Terceros y Conductas Sexistas."
+    )
+    diagnostico_riesgos_rubro: str = Field(
+        ..., description="Análisis específico de exposición según el rubro, atención a público, trabajo aislado, turnos y jerarquías."
+    )
+    medidas_preventivas_organizacionales: list[str] = Field(
+        ..., description="Medidas concretas de gestión, diseño ambiental/operativo, liderazgo y capacitación."
+    )
+    canales_denuncia_y_confidencialidad: list[str] = Field(
+        ..., description="Canales internos y ante Inspección del Trabajo garantizando confidencialidad, imparcialidad y celeridad."
+    )
+    medidas_resguardo_inmediatas: list[str] = Field(
+        ..., description="Separación de espacios, redistribución de jornada/turnos y atención psicológica temprana via Organismo Administrador."
+    )
+    procedimiento_investigacion_y_plazos: list[EtapaInvestigacionKarin] = Field(
+        ..., description="Secuencia formal desde la denuncia hasta las sanciones/derivación a DT respetando 3 días hábiles y 30 días."
+    )
+    difusion_y_seguimiento: str = Field(
+        ..., description="Incorporación en RIOHS, entrega periódica a trabajadores y seguimiento con Comité Paritario/Sindicato."
+    )
+
+
+# ==============================================================================
+# 5. ESQUEMA PARA MATRIZ DE RIESGOS PSICOSOCIALES Y VIOLENCIA (LEY KARIN)
+# ==============================================================================
+class FilaMatrizKarin(BaseModel):
+    area_o_puesto: str = Field(..., description="Área, sucursal o puesto de trabajo evaluado.")
+    factor_riesgo_psicosocial_violencia: str = Field(
+        ..., description="Factor organizacional o externo (ej: Atención directa a público, Sobrecarga/ambigüedad de rol, Trabajo aislado)."
+    )
+    tipo_conducta_o_manifestacion: Literal[
+        "Acoso Laboral",
+        "Acoso Sexual",
+        "Violencia de Terceros",
+        "Conductas Sexistas / Incivismo",
+    ] = Field(..., description="Clasificación normativa según Ley 21.643 y DS 21.")
+    situacion_riesgo_detectada: str = Field(
+        ..., description="Descripción concreta de la situación o interacción vulnerable en el puesto."
+    )
+    perspectiva_genero_y_vulnerabilidad: str = Field(
+        ..., description="Análisis diferenciado por género, embarazo, diversidad o asimetría jerárquica según DS 21."
+    )
+    probabilidad: int = Field(..., ge=1, le=4, description="Escala 1 a 4.")
+    severidad: int = Field(..., ge=1, le=4, description="Escala 1 a 4.")
+    nivel_riesgo_inicial: Literal["Bajo", "Moderado", "Importante", "Intolerable"] = Field(
+        ..., description="Clasificación resultante de Probabilidad x Severidad."
+    )
+    medidas_preventivas_organizacionales: str = Field(
+        ..., description="Controles preventivos en diseño de tareas, entorno físico, protocolos de atención y capacitación."
+    )
+    medida_resguardo_inmediata: str = Field(
+        ..., description="Acción inmediata de protección y contención ante denuncia o agresión."
+    )
+    responsable_implementacion: str = Field(..., description="Cargo responsable de ejecutar y auditar la medida.")
+    periodicidad_control: str = Field(..., description="Ej: Mensual, Trimestral, Semestral, Permanente.")
+
+
+class DocumentoMatrizKarin(BaseModel):
+    titulo_matriz: str
+    empresa: str
+    rubro: str
+    area_o_cargo_evaluado: str
+    normativa_aplicable: list[str]
+    filas_karin: list[FilaMatrizKarin] = Field(
+        ..., description="Mínimo 5 a 7 filas cubriendo acoso laboral, acoso sexual, violencia de terceros y conductas sexistas."
+    )

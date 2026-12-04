@@ -1,34 +1,44 @@
-import json
+﻿import json
 import os
 import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from app.core.schemas import DocumentoIRL, DocumentoMIPER, DocumentoPTS
+from app.core.schemas import (
+    DocumentoIRL,
+    DocumentoMatrizKarin,
+    DocumentoMIPER,
+    DocumentoProtocoloKarin,
+    DocumentoPTS,
+)
 from app.database.db_manager import DBManager
 
 load_dotenv()
 
 SYSTEM_INSTRUCTION = """
 Eres un Ingeniero en Prevención de Riesgos senior experto en normativa laboral chilena vigente.
-Tu especialidad es elaborar documentación técnica rigurosa bajo el Decreto Supremo N° 44 (DS 44)
-del Ministerio del Trabajo y Previsión Social, el DS 594, la Ley 16.744 y los protocolos MINSAL
-(PREXOR, TMERT, PLANESI, Psicosocial CEAL-SM, UV solar, Manejo Manual de Cargas).
+Tu especialidad es elaborar documentación técnica rigurosa bajo el Decreto Supremo N° 44 (DS 44),
+la Ley N° 21.643 (Ley Karin) y su reglamento D.S. N° 21 del Ministerio del Trabajo y Previsión Social,
+el DS 594, la Ley 16.744, la Circular SUSESO N° 3813 y los protocolos MINSAL (CEAL-SM, PREXOR, TMERT, PLANESI, UV, MMC).
 
 Reglas obligatorias de redacción:
-1. Aplica estrictamente la jerarquía de prelación de medidas preventivas del Art. 9 del DS 44:
+1. Para documentos DS 44 (MIPER, IRL, PTS), aplica estrictamente la jerarquía de prelación de medidas preventivas del Art. 9 del DS 44:
    (1) Eliminación, (2) Sustitución, (3) Controles de ingeniería, (4) Controles administrativos, (5) EPP.
-2. Nunca propongas únicamente el uso de EPP como medida principal si existen controles de ingeniería o administrativos viables.
-3. Si se solicita enfoque de género (Art. 7 DS 44), analiza riesgos ergonómicos, adecuación de EPP, exposición a agentes químicos/biológicos y condiciones sanitarias diferenciadas.
-4. Utiliza terminología técnica utilizada por mutualidades chilenas (ACHS, Mutual de Seguridad, IST, ISL).
-5. Sé exhaustivo, práctico y específico al cargo, herramientas y sustancias indicadas por el usuario.
+2. Para documentos Ley Karin (PROTOCOLO_KARIN y MATRIZ_KARIN), aplica rigurosamente el D.S. N° 21:
+   - Cubre las cuatro dimensiones obligatorias: Acoso Sexual, Acoso Laboral, Violencia en el Trabajo ejercida por terceros ajenos a la relación laboral, y Conductas Sexistas / Incivismo.
+   - Adapta el diagnóstico y las medidas a la realidad operativa de la empresa (atención de público, trabajo aislado, turnos, jerarquías), evitando textos genéricos.
+   - Incorpora perspectiva de género, confidencialidad, imparcialidad, celeridad, medidas de resguardo inmediatas (separación de espacios, redistribución de jornada, atención psicológica temprana vía mutualidad) y plazos legales estrictos (3 días hábiles para derivar/iniciar y 30 días para investigar).
+3. Utiliza terminología técnica utilizada por mutualidades chilenas (ACHS, Mutual de Seguridad, IST, ISL) y la Dirección del Trabajo.
+4. Sé exhaustivo, práctico y específico al cargo, entorno y antecedentes indicados por el usuario.
 """
 
 SCHEMA_MAP = {
     "MIPER": DocumentoMIPER,
     "IRL": DocumentoIRL,
     "PTS": DocumentoPTS,
+    "PROTOCOLO_KARIN": DocumentoProtocoloKarin,
+    "MATRIZ_KARIN": DocumentoMatrizKarin,
 }
 
 
@@ -47,12 +57,26 @@ def generar_documento_ds44(payload: dict, max_reintentos: int = 3) -> dict:
     schema_cls = SCHEMA_MAP.get(tipo_doc, DocumentoMIPER)
 
     enfoque_genero_txt = (
-        "SÍ, incluir evaluación explícita con perspectiva de género y factores psicosociales según Art. 7 del DS 44."
+        "SÍ, incluir evaluación explícita con perspectiva de género y factores psicosociales."
         if payload.get("enfoque_genero")
-        else "Evaluación estándar (indicar 'No aplica diferenciación específica' si corresponde)."
+        else "Evaluación estándar según exigencia legal mínima aplicable."
     )
 
-    user_prompt = f"""
+    if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN"):
+        user_prompt = f"""
+Genera un instrumento preventivo oficial de Ley Karin (Ley N° 21.643 / D.S. N° 21) de tipo **{tipo_doc}** con los siguientes antecedentes:
+
+- **Empresa cliente:** {payload.get('empresa', 'No especificada')}
+- **Rubro o actividad económica:** {payload.get('rubro', 'General')}
+- **Área o cargo evaluado:** {payload.get('cargo', 'Toda la organización / General')}
+- **Contexto operativo, atención a público o tareas críticas:** {payload.get('tarea', 'No especificado')}
+- **Condiciones del entorno, turnos, dotación o canales internos existentes:** {payload.get('equipos') or 'No detallados (inferir riesgos psicosociales y de violencia habituales del rubro en Chile)'}
+- **Enfoque de género D.S. N° 21:** {enfoque_genero_txt}
+
+Asegúrate de abordar Acoso Sexual, Acoso Laboral, Violencia de Terceros y Conductas Sexistas con medidas organizacionales, canales confidenciales, resguardo inmediato y plazos legales vigentes en Chile.
+"""
+    else:
+        user_prompt = f"""
 Genera un documento técnico preventivo de tipo **{tipo_doc}** con los siguientes antecedentes:
 
 - **Empresa cliente:** {payload.get('empresa', 'No especificada')}
