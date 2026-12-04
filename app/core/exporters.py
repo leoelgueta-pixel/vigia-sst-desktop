@@ -1258,6 +1258,219 @@ def exportar_investigacion_karin_word(
     return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
 
 
+
+def _append_secciones_riohs_word(parts: list[str], secciones: list[dict]) -> None:
+    for sec in secciones:
+        parts.append(
+            _xml_paragraph(
+                sec.get("titulo_capitulo", ""),
+                bold=True,
+                size_pt=10.8,
+                color="0F172A",
+                space_before=120,
+                space_after=40,
+            )
+        )
+        parts.append(_xml_paragraph(sec.get("contenido_articulado", "")))
+        for pt in sec.get("puntos_clave", []):
+            parts.append(_xml_bullet(pt))
+
+
+def exportar_riohs_completo_word(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(
+        data.get(
+            "marco_legal",
+            ["Código del Trabajo Arts. 153-157", "D.S. N° 44 Mintrab", "Ley N° 21.643", "Ley N° 21.561"],
+        )
+    )
+    parts = [
+        _xml_paragraph(
+            data.get(
+                "titulo_documento",
+                "REGLAMENTO INTERNO DE ORDEN, HIGIENE Y SEGURIDAD (RIOHS)",
+            ),
+            bold=True,
+            size_pt=15,
+            color="1E293B",
+            align="center",
+            space_after=140,
+        ),
+        _xml_mixed_paragraph(
+            [
+                ("Empresa: ", True),
+                (f"{data.get('empresa', '')}   |   ", False),
+                ("Rubro: ", True),
+                (f"{data.get('rubro', '')}\n", False),
+                ("Código Documento: ", True),
+                (f"{data.get('codigo_documento', 'RIOHS-001')}   |   ", False),
+                ("Fecha Emisión: ", True),
+                (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+                ("Marco Normativo: ", True),
+                (marco_txt, False),
+            ]
+        ),
+        _xml_heading("PREÁMBULO Y ALCANCE REGLAMENTARIO"),
+        _xml_paragraph(data.get("preambulo_y_alcance", "")),
+        _xml_heading("LIBRO I: NORMAS DE ORDEN (CÓDIGO DEL TRABAJO)"),
+    ]
+    _append_secciones_riohs_word(parts, data.get("libro_1_orden", []))
+
+    parts.append(_xml_heading("LIBRO II: NORMAS DE HIGIENE Y SEGURIDAD (D.S. N° 44 Y LEY 16.744)"))
+    _append_secciones_riohs_word(parts, data.get("libro_2_higiene_seguridad_ds44", []))
+
+    parts.append(_xml_heading("LIBRO III: PROTOCOLO DE PREVENCIÓN E INVESTIGACIÓN LEY KARIN (LEY 21.643)"))
+    _append_secciones_riohs_word(parts, data.get("libro_3_ley_karin", []))
+
+    parts.append(_xml_heading("DISPOSICIONES FINALES: VIGENCIA, DISTRIBUCIÓN Y REGISTRO LEGAL"))
+    parts.append(_xml_paragraph(data.get("vigencia_distribucion_y_registro", "")))
+
+    parts.append(_xml_heading("CONTROL DE FIRMAS Y APROBACIÓN"))
+    parts.append(
+        _xml_table(
+            [
+                "ELABORÓ (Prevención de Riesgos)",
+                "REVISÓ (Comité Paritario / Sindicato)",
+                "APROBÓ (Representante Legal)",
+            ],
+            [
+                [
+                    _formatear_bloque_prevencionista(data),
+                    "\n\nNombre:\nCargo:\nFirma:",
+                    "\n\nNombre:\nCargo:\nFirma:",
+                ]
+            ],
+        )
+    )
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
+def exportar_anexo_riohs_word(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(
+        data.get("marco_legal", ["D.S. N° 44 Mintrab", "Ley N° 21.643", "Ley N° 21.561"])
+    )
+    parts = [
+        _xml_paragraph(
+            data.get(
+                "titulo_documento",
+                "ANEXO DE ACTUALIZACIÓN REGLAMENTO INTERNO (D.S. N° 44, LEY KARIN Y 40 HORAS)",
+            ),
+            bold=True,
+            size_pt=14.5,
+            color="1E293B",
+            align="center",
+            space_after=140,
+        ),
+        _xml_mixed_paragraph(
+            [
+                ("Empresa: ", True),
+                (f"{data.get('empresa', '')}   |   ", False),
+                ("Rubro: ", True),
+                (f"{data.get('rubro', '')}\n", False),
+                ("Código Anexo: ", True),
+                (f"{data.get('codigo_anexo', 'ANX-RIOHS-001')}   |   ", False),
+                ("Fecha: ", True),
+                (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+                ("Marco Normativo: ", True),
+                (marco_txt, False),
+            ]
+        ),
+        _xml_heading("1. ANTECEDENTES Y FUNDAMENTO LEGAL DE LA ACTUALIZACIÓN"),
+        _xml_paragraph(data.get("antecedentes_actualizacion", "")),
+        _xml_heading("2. CLÁUSULAS MODIFICATORIAS E INCORPORACIONES NORMATIVAS"),
+    ]
+    _append_secciones_riohs_word(parts, data.get("clausulas_actualizadas", []))
+
+    parts.append(_xml_heading("3. VIGENCIA, PUBLICIDAD Y DEPÓSITO ANTE AUTORIDADES"))
+    parts.append(_xml_paragraph(data.get("vigencia_y_deposito_legal", "")))
+
+    parts.append(_xml_heading("4. FIRMAS DE APROBACIÓN Y TOMA DE CONOCIMIENTO"))
+    parts.append(
+        _xml_table(
+            [
+                "ELABORÓ (Prevención de Riesgos)",
+                "REVISÓ (Comité Paritario / RR.HH.)",
+                "APROBÓ (Representante Legal)",
+            ],
+            [
+                [
+                    _formatear_bloque_prevencionista(data),
+                    "\n\nNombre:\nCargo:\nFirma:",
+                    "\n\nNombre:\nCargo:\nFirma:",
+                ]
+            ],
+        )
+    )
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
+def exportar_acta_riohs_word(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(
+        data.get("marco_legal", ["Art. 156 Código del Trabajo", "D.S. N° 44 Mintrab", "Ley N° 21.643"])
+    )
+    parts = [
+        _xml_paragraph(
+            data.get(
+                "titulo_documento",
+                "COMPROBANTE DE ENTREGA Y TOMA DE CONOCIMIENTO DE REGLAMENTO INTERNO (RIOHS)",
+            ),
+            bold=True,
+            size_pt=14.5,
+            color="1E293B",
+            align="center",
+            space_after=140,
+        ),
+        _xml_mixed_paragraph(
+            [
+                ("Empresa: ", True),
+                (f"{data.get('empresa', '')}   |   ", False),
+                ("Rubro: ", True),
+                (f"{data.get('rubro', '')}\n", False),
+                ("Registro: ", True),
+                (f"{data.get('codigo_registro', 'ACT-RIOHS-001')}   |   ", False),
+                ("Fecha Entrega: ", True),
+                (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+                ("Marco Normativo: ", True),
+                (marco_txt, False),
+            ]
+        ),
+        _xml_heading("1. CONSTANCIA DE RECEPCIÓN GRATUITA (ART. 156 CÓDIGO DEL TRABAJO)"),
+        _xml_paragraph(data.get("texto_declaracion_recepcion", "")),
+        _xml_heading("2. MATERIAS REGLAMENTARIAS Y PREVENTIVAS INFORMADAS"),
+    ]
+    for mat in data.get("materias_principales_informadas", []):
+        parts.append(_xml_bullet(mat))
+
+    parts.append(_xml_heading("3. COMPROMISOS DE CUMPLIMIENTO Y CONVIVENCIA LABORAL"))
+    for comp in data.get("compromisos_cumplimiento", []):
+        parts.append(_xml_bullet(comp))
+
+    parts.append(_xml_heading("4. REGISTRO Y ARCHIVO DOCUMENTAL"))
+    parts.append(_xml_paragraph(data.get("instrucciones_archivo_carpeta", "")))
+
+    parts.append(_xml_heading("5. INDIVIDUALIZACIÓN Y FIRMA DEL TRABAJADOR"))
+    parts.append(
+        _xml_table(
+            ["TRABAJADOR RECEPCIONISTA", "ENTREGA / PREVENCIÓN DE RIESGOS O RR.HH."],
+            [
+                [
+                    "\nNombre Completo:\nRUT:\nCargo / Área:\nFecha Recepción:\n\nFirma y Huella:",
+                    _formatear_bloque_prevencionista(data),
+                ]
+            ],
+        )
+    )
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
 def exportar_documento(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
@@ -1269,6 +1482,12 @@ def exportar_documento(
         return exportar_denuncia_karin_word(data, filepath, logo_path=logo_path)
     if "cronograma_diligencias" in data:
         return exportar_investigacion_karin_word(data, filepath, logo_path=logo_path)
+    if "libro_1_orden" in data:
+        return exportar_riohs_completo_word(data, filepath, logo_path=logo_path)
+    if "clausulas_actualizadas" in data:
+        return exportar_anexo_riohs_word(data, filepath, logo_path=logo_path)
+    if "texto_declaracion_recepcion" in data:
+        return exportar_acta_riohs_word(data, filepath, logo_path=logo_path)
     if "filas" in data:
         return exportar_miper_excel(data, filepath, logo_path=logo_path)
     if "secuencia_trabajo_seguro" in data:
@@ -2056,6 +2275,203 @@ def _render_investigacion_karin_html(data: dict, logo_path: str | None = None) -
     """
 
 
+
+def _render_secciones_riohs_html(secciones: list[dict]) -> str:
+    bloques = []
+    for sec in secciones:
+        pts_li = "".join(f"<li>{_html_escape(p)}</li>" for p in sec.get("puntos_clave", []))
+        ul_block = f"<ul>{pts_li}</ul>" if pts_li else ""
+        bloques.append(
+            f"<h3>{_html_escape(sec.get('titulo_capitulo', ''))}</h3>"
+            f"<p>{_html_escape(sec.get('contenido_articulado', ''))}</p>"
+            f"{ul_block}"
+        )
+    return "".join(bloques)
+
+
+def _render_riohs_completo_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(
+        ", ".join(data.get("marco_legal", ["Código del Trabajo Arts. 153-157", "D.S. N° 44", "Ley N° 21.643"]))
+    )
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }}
+        h1 {{ text-align: center; color: #1e293b; font-size: 14pt; margin-bottom: 6px; }}
+        h2 {{ background-color: #0f766e; color: #ffffff; font-size: 10.5pt; padding: 4px 8px; margin-top: 14px; margin-bottom: 6px; }}
+        h3 {{ color: #1e293b; font-size: 10pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-top: 10px; margin-bottom: 4px; }}
+        .meta {{ background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; margin-bottom: 10px; }}
+        ul {{ margin-top: 3px; margin-bottom: 6px; padding-left: 18px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; margin-top: 8px; }}
+        table.grid th {{ background-color: #1e293b; color: #ffffff; border: 1px solid #cbd5e1; padding: 5px; font-size: 8.5pt; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 8.5pt; }}
+    </style>
+    </head>
+    <body>
+        {logo_block}
+        <h1>{_html_escape(data.get("titulo_documento", "REGLAMENTO INTERNO DE ORDEN, HIGIENE Y SEGURIDAD"))}</h1>
+        <div class="meta">
+            <b>Empresa:</b> {_html_escape(data.get("empresa", ""))} &nbsp;|&nbsp;
+            <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/>
+            <b>Código:</b> {_html_escape(data.get("codigo_documento", "RIOHS-001"))} &nbsp;|&nbsp;
+            <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/>
+            <b>Marco Legal:</b> {marco_txt}
+        </div>
+        <h2>PREÁMBULO Y ALCANCE REGLAMENTARIO</h2>
+        <p>{_html_escape(data.get("preambulo_y_alcance", ""))}</p>
+        <h2>LIBRO I: NORMAS DE ORDEN (CÓDIGO DEL TRABAJO)</h2>
+        {_render_secciones_riohs_html(data.get("libro_1_orden", []))}
+        <h2>LIBRO II: NORMAS DE HIGIENE Y SEGURIDAD (D.S. N° 44 Y LEY 16.744)</h2>
+        {_render_secciones_riohs_html(data.get("libro_2_higiene_seguridad_ds44", []))}
+        <h2>LIBRO III: PROTOCOLO DE PREVENCIÓN E INVESTIGACIÓN LEY KARIN (LEY 21.643)</h2>
+        {_render_secciones_riohs_html(data.get("libro_3_ley_karin", []))}
+        <h2>DISPOSICIONES FINALES: VIGENCIA, DISTRIBUCIÓN Y REGISTRO LEGAL</h2>
+        <p>{_html_escape(data.get("vigencia_distribucion_y_registro", ""))}</p>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>ELABORÓ (Prevención de Riesgos)</th>
+                    <th>REVISÓ (Comité Paritario / Sindicato)</th>
+                    <th>APROBÓ (Representante Legal)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{firma_prev_html}</td>
+                    <td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td>
+                    <td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
+def _render_anexo_riohs_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(
+        ", ".join(data.get("marco_legal", ["D.S. N° 44 Mintrab", "Ley N° 21.643", "Ley N° 21.561"]))
+    )
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }}
+        h1 {{ text-align: center; color: #1e293b; font-size: 13.5pt; margin-bottom: 6px; }}
+        h2 {{ background-color: #0f766e; color: #ffffff; font-size: 10.5pt; padding: 4px 8px; margin-top: 12px; margin-bottom: 5px; }}
+        h3 {{ color: #1e293b; font-size: 10pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-top: 9px; margin-bottom: 4px; }}
+        .meta {{ background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; margin-bottom: 10px; }}
+        ul {{ margin-top: 3px; margin-bottom: 6px; padding-left: 18px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; margin-top: 8px; }}
+        table.grid th {{ background-color: #1e293b; color: #ffffff; border: 1px solid #cbd5e1; padding: 5px; font-size: 8.5pt; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 8.5pt; }}
+    </style>
+    </head>
+    <body>
+        {logo_block}
+        <h1>{_html_escape(data.get("titulo_documento", "ANEXO DE ACTUALIZACIÓN REGLAMENTO INTERNO"))}</h1>
+        <div class="meta">
+            <b>Empresa:</b> {_html_escape(data.get("empresa", ""))} &nbsp;|&nbsp;
+            <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/>
+            <b>Código Anexo:</b> {_html_escape(data.get("codigo_anexo", "ANX-RIOHS-001"))} &nbsp;|&nbsp;
+            <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/>
+            <b>Marco Legal:</b> {marco_txt}
+        </div>
+        <h2>1. ANTECEDENTES Y FUNDAMENTO LEGAL DE LA ACTUALIZACIÓN</h2>
+        <p>{_html_escape(data.get("antecedentes_actualizacion", ""))}</p>
+        <h2>2. CLÁUSULAS MODIFICATORIAS E INCORPORACIONES NORMATIVAS</h2>
+        {_render_secciones_riohs_html(data.get("clausulas_actualizadas", []))}
+        <h2>3. VIGENCIA, PUBLICIDAD Y DEPÓSITO ANTE AUTORIDADES</h2>
+        <p>{_html_escape(data.get("vigencia_y_deposito_legal", ""))}</p>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>ELABORÓ (Prevención de Riesgos)</th>
+                    <th>REVISÓ (Comité Paritario / RR.HH.)</th>
+                    <th>APROBÓ (Representante Legal)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{firma_prev_html}</td>
+                    <td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td>
+                    <td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
+def _render_acta_riohs_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(
+        ", ".join(data.get("marco_legal", ["Art. 156 Código del Trabajo", "D.S. N° 44 Mintrab", "Ley N° 21.643"]))
+    )
+    mat_li = "".join(f"<li>{_html_escape(m)}</li>" for m in data.get("materias_principales_informadas", []))
+    comp_li = "".join(f"<li>{_html_escape(c)}</li>" for c in data.get("compromisos_cumplimiento", []))
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }}
+        h1 {{ text-align: center; color: #1e293b; font-size: 13.5pt; margin-bottom: 6px; }}
+        h2 {{ color: #1e293b; font-size: 10.5pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-top: 12px; margin-bottom: 5px; }}
+        .meta {{ background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; margin-bottom: 10px; }}
+        ul {{ margin-top: 3px; margin-bottom: 6px; padding-left: 18px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; margin-top: 8px; }}
+        table.grid th {{ background-color: #0f766e; color: #ffffff; border: 1px solid #cbd5e1; padding: 5px; font-size: 8.5pt; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 8.5pt; }}
+    </style>
+    </head>
+    <body>
+        {logo_block}
+        <h1>{_html_escape(data.get("titulo_documento", "COMPROBANTE DE ENTREGA DE REGLAMENTO INTERNO (RIOHS)"))}</h1>
+        <div class="meta">
+            <b>Empresa:</b> {_html_escape(data.get("empresa", ""))} &nbsp;|&nbsp;
+            <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/>
+            <b>Registro:</b> {_html_escape(data.get("codigo_registro", "ACT-RIOHS-001"))} &nbsp;|&nbsp;
+            <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/>
+            <b>Marco Legal:</b> {marco_txt}
+        </div>
+        <h2>1. CONSTANCIA DE RECEPCIÓN GRATUITA (ART. 156 CÓDIGO DEL TRABAJO)</h2>
+        <p>{_html_escape(data.get("texto_declaracion_recepcion", ""))}</p>
+        <h2>2. MATERIAS REGLAMENTARIAS Y PREVENTIVAS INFORMADAS</h2>
+        <ul>{mat_li}</ul>
+        <h2>3. COMPROMISOS DE CUMPLIMIENTO Y CONVIVENCIA LABORAL</h2>
+        <ul>{comp_li}</ul>
+        <h2>4. REGISTRO Y ARCHIVO DOCUMENTAL</h2>
+        <p>{_html_escape(data.get("instrucciones_archivo_carpeta", ""))}</p>
+        <h2>5. INDIVIDUALIZACIÓN Y FIRMA DEL TRABAJADOR</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>TRABAJADOR RECEPCIONISTA</th>
+                    <th>ENTREGA / PREVENCIÓN DE RIESGOS O RR.HH.</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><br/>Nombre Completo:<br/>RUT:<br/>Cargo / Área:<br/>Fecha Recepción:<br/><br/>Firma y Huella:</td>
+                    <td>{firma_prev_html}</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
 def exportar_documento_pdf(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
@@ -2072,6 +2488,15 @@ def exportar_documento_pdf(
         orientation = QPageLayout.Orientation.Portrait
     elif "cronograma_diligencias" in data:
         html = _render_investigacion_karin_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "libro_1_orden" in data:
+        html = _render_riohs_completo_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "clausulas_actualizadas" in data:
+        html = _render_anexo_riohs_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "texto_declaracion_recepcion" in data:
+        html = _render_acta_riohs_html(data, logo_path=logo_real)
         orientation = QPageLayout.Orientation.Portrait
     elif "filas" in data:
         html = _render_miper_html(data, logo_path=logo_real)

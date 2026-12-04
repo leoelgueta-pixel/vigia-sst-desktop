@@ -293,3 +293,80 @@ class DocumentoInvestigacionKarin(BaseModel):
     remision_inspeccion_trabajo: str = Field(
         ..., description="Obligación de remitir el expediente e informe de conclusiones a la Dirección del Trabajo dentro de los 30 días desde recibida la denuncia."
     )
+
+
+# ==============================================================================
+# 8. ESQUEMAS PARA REGLAMENTO INTERNO (RIOHS / DS 44 / LEY KARIN / CT)
+# ==============================================================================
+class SeccionRiohs(BaseModel):
+    titulo_capitulo: str = Field(
+        ..., description="Título del capítulo o cláusula reglamentaria (ej: Capítulo I - Del Ingreso y Contrato de Trabajo)."
+    )
+    contenido_articulado: str = Field(
+        ..., description="Redacción formal en artículos correlativos (Art. 1°, Art. 2°, etc.) conforme a la legislación laboral chilena vigente."
+    )
+    puntos_clave: list[str] = Field(
+        ..., description="Obligaciones, derechos, plazos o disposiciones prácticas resumidas del capítulo."
+    )
+
+
+class DocumentoRiohsCompleto(BaseModel):
+    titulo_documento: str
+    codigo_documento: str = Field(..., description="Ej: RIOHS-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str] = Field(
+        ..., description="Código del Trabajo Arts. 153-157, Ley 16.744, D.S. N° 44 Mintrab, Ley N° 21.643, D.S. N° 21, Ley N° 21.561 (40 hrs), Ley N° 20.348."
+    )
+    preambulo_y_alcance: str = Field(
+        ..., description="Preámbulo legal, obligatoriedad para trabajadores, jefaturas, contratistas y objetivo preventivo."
+    )
+    libro_1_orden: list[SeccionRiohs] = Field(
+        ..., description="Mínimo 4 capítulos: Ingreso y contrato; Jornada 40 hrs (Ley 21.561) y conciliación familiar (Ley 21.645); Remuneraciones e igualdad salarial (Ley 20.348); Obligaciones, prohibiciones, reclamos y sanciones (Art. 154 CT)."
+    )
+    libro_2_higiene_seguridad_ds44: list[SeccionRiohs] = Field(
+        ..., description="Mínimo 4 capítulos: Sistema de Gestión SST (D.S. N° 44); Información de Riesgos Laborales (Art. 15 DS 44) y prelación de controles (Art. 9); EPP, protocolos MINSAL y emergencias; Riesgo grave e inminente (Art. 184 bis CT) e investigación de accidentes."
+    )
+    libro_3_ley_karin: list[SeccionRiohs] = Field(
+        ..., description="Mínimo 3 capítulos: Definiciones legales (Acoso Sexual, Laboral, Violencia de Terceros y Conductas Sexistas); Medidas preventivas y canales confidenciales; Medidas de resguardo inmediatas, procedimiento de investigación (3/30 días) y sanciones."
+    )
+    vigencia_distribucion_y_registro: str = Field(
+        ..., description="Disposiciones finales sobre vigencia, entrega gratuita a cada trabajador (Art. 156 CT), publicación y remisión a Dirección del Trabajo y SEREMI de Salud."
+    )
+
+
+class DocumentoAnexoRiohs(BaseModel):
+    titulo_documento: str
+    codigo_anexo: str = Field(..., description="Ej: ANX-RIOHS-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str]
+    antecedentes_actualizacion: str = Field(
+        ..., description="Fundamento normativo de la actualización (entrada en vigencia del D.S. N° 44 que deroga el D.S. N° 40, Ley Karin N° 21.643 / D.S. N° 21 y reducción gradual de jornada Ley N° 21.561)."
+    )
+    clausulas_actualizadas: list[SeccionRiohs] = Field(
+        ..., description="Mínimo 4 cláusulas modificatorias detalladas: (1) Gestión Preventiva D.S. N° 44, (2) Protocolo Ley Karin 21.643, (3) Jornada 40 Horas y Conciliación Familiar, (4) Procedimiento de Sanciones y Reclamos."
+    )
+    vigencia_y_deposito_legal: str = Field(
+        ..., description="Plazo de 30 días de anticipación a la vigencia, difusión interna y depósito ante Inspección del Trabajo y SEREMI de Salud."
+    )
+
+
+class DocumentoActaRiohs(BaseModel):
+    titulo_documento: str
+    codigo_registro: str = Field(..., description="Ej: ACT-RIOHS-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str]
+    texto_declaracion_recepcion: str = Field(
+        ..., description="Texto formal de constancia de recepción gratuita del Reglamento Interno de Orden, Higiene y Seguridad conforme al Art. 156 del Código del Trabajo y D.S. N° 44."
+    )
+    materias_principales_informadas: list[str] = Field(
+        ..., description="Listado de materias clave entregadas y explicadas al trabajador (Orden, Prevención D.S. N° 44, Protocolo Ley Karin, Canales de Denuncia, Emergencias)."
+    )
+    compromisos_cumplimiento: list[str] = Field(
+        ..., description="Compromisos de acatamiento de normas de seguridad, uso de EPP y respeto a la dignidad laboral."
+    )
+    instrucciones_archivo_carpeta: str = Field(
+        ..., description="Indicaciones para archivo en carpeta personal del trabajador y respaldo digital."
+    )

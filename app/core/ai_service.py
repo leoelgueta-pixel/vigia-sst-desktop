@@ -6,6 +6,9 @@ from google import genai
 from google.genai import types
 
 from app.core.schemas import (
+    DocumentoActaRiohs,
+    DocumentoAnexoRiohs,
+    DocumentoRiohsCompleto,
     DocumentoDenunciaKarin,
     DocumentoInvestigacionKarin,
     DocumentoIRL,
@@ -32,7 +35,10 @@ Reglas obligatorias de redacción:
    - Adapta el diagnóstico y las medidas a la realidad operativa de la empresa (atención de público, trabajo aislado, turnos, jerarquías), evitando textos genéricos.
    - Incorpora perspectiva de género, confidencialidad, imparcialidad, celeridad, medidas de resguardo inmediatas (separación de espacios, redistribución de jornada, atención psicológica temprana vía mutualidad) y plazos legales estrictos (3 días hábiles para derivar/iniciar y 30 días para investigar).
 3. Utiliza terminología técnica utilizada por mutualidades chilenas (ACHS, Mutual de Seguridad, IST, ISL) y la Dirección del Trabajo.
-4. Sé exhaustivo, práctico y específico al cargo, entorno y antecedentes indicados por el usuario.
+4. Para documentos de Reglamento Interno (RIOHS_COMPLETO, ANEXO_RIOHS, ACTA_RIOHS):
+   - Integra armónicamente el Código del Trabajo (Arts. 153-157), el D.S. N° 44 (que reemplazó al D.S. N° 40), la Ley N° 21.643 (Ley Karin) y su D.S. N° 21, la Ley N° 21.561 (40 Horas), la Ley N° 21.645 (Conciliación Familiar) y la Ley N° 20.348 (Igualdad Salarial).
+   - Redacta articulado claro, formal y aplicable a la dotación y rubro de la empresa cliente.
+5. Sé exhaustivo, práctico y específico al cargo, entorno y antecedentes indicados por el usuario.
 """
 
 SCHEMA_MAP = {
@@ -43,6 +49,9 @@ SCHEMA_MAP = {
     "MATRIZ_KARIN": DocumentoMatrizKarin,
     "DENUNCIA_KARIN": DocumentoDenunciaKarin,
     "INVESTIGACION_KARIN": DocumentoInvestigacionKarin,
+    "RIOHS_COMPLETO": DocumentoRiohsCompleto,
+    "ANEXO_RIOHS": DocumentoAnexoRiohs,
+    "ACTA_RIOHS": DocumentoActaRiohs,
 }
 
 
@@ -66,7 +75,20 @@ def generar_documento_ds44(payload: dict, max_reintentos: int = 3) -> dict:
         else "Evaluación estándar según exigencia legal mínima aplicable."
     )
 
-    if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
+    if tipo_doc in ("RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS"):
+        user_prompt = f"""
+Genera un instrumento reglamentario oficial de tipo **{tipo_doc}** conforme a la legislación laboral chilena vigente (Código del Trabajo Arts. 153-157, D.S. N° 44, Ley Karin N° 21.643 / D.S. N° 21 y Ley N° 21.561) con los siguientes antecedentes:
+
+- **Empresa cliente:** {payload.get('empresa', 'No especificada')}
+- **Rubro o actividad económica:** {payload.get('rubro', 'General')}
+- **Alcance / Área:** {payload.get('cargo', 'Toda la organización')}
+- **Operaciones, jornada y turnos habituales:** {payload.get('tarea', 'Jornada ordinaria y operaciones habituales del rubro')}
+- **Dotación, sucursales, Comité Paritario / Sindicato u observaciones:** {payload.get('equipos') or 'No detallados (inferir estructura estándar para PyME / empresa chilena)'}
+- **Enfoque de género D.S. N° 44 y Ley 21.643:** {enfoque_genero_txt}
+
+Asegúrate de redactar disposiciones formales, completas y listas para revisión legal, difusión interna y depósito ante la Dirección del Trabajo y SEREMI de Salud.
+"""
+    elif tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
         user_prompt = f"""
 Genera un instrumento preventivo oficial de Ley Karin (Ley N° 21.643 / D.S. N° 21) de tipo **{tipo_doc}** con los siguientes antecedentes:
 

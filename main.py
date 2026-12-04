@@ -281,10 +281,16 @@ class GeneratorPage(QWidget):
             "DENUNCIA_KARIN (Acta de Denuncia y Medidas de Resguardo Ley 21.643)",
             "INVESTIGACION_KARIN (Pauta e Informe de Investigación Interna DS 21)",
         ]
+        self.docs_riohs = [
+            "RIOHS_COMPLETO (Reglamento Interno de Orden, Higiene y Seguridad)",
+            "ANEXO_RIOHS (Anexo Actualización D.S. N° 44, Ley Karin y 40 Horas)",
+            "ACTA_RIOHS (Comprobante de Entrega y Toma de Conocimiento Art. 156 CT)",
+        ]
 
         self.cmb_normativa = QComboBox()
         self.cmb_normativa.addItem("Decreto Supremo N° 44 (Prevención de Riesgos)", "DS44")
         self.cmb_normativa.addItem("Ley Karin N° 21.643 / D.S. N° 21 (Acoso y Violencia)", "KARIN")
+        self.cmb_normativa.addItem("Reglamento Interno (RIOHS — CT, DS 44 y Ley Karin)", "RIOHS")
         self.cmb_normativa.currentIndexChanged.connect(self.on_normativa_changed)
 
         self.cmb_tipo = QComboBox()
@@ -389,6 +395,8 @@ class GeneratorPage(QWidget):
         self.cmb_tipo.clear()
         if normativa == "KARIN":
             self.cmb_tipo.addItems(self.docs_ley_karin)
+        elif normativa == "RIOHS":
+            self.cmb_tipo.addItems(self.docs_riohs)
         else:
             self.cmb_tipo.addItems(self.docs_ds44)
         self.cmb_tipo.blockSignals(False)
@@ -399,7 +407,15 @@ class GeneratorPage(QWidget):
         lbl_cargo = self.form_layout.labelForField(self.txt_cargo)
         lbl_tarea = self.form_layout.labelForField(self.txt_tarea)
         lbl_equipos = self.form_layout.labelForField(self.txt_equipos)
-        if tipo in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
+        if tipo in ("RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS"):
+            if lbl_cargo: lbl_cargo.setText("Alcance / Área:")
+            self.txt_cargo.setPlaceholderText("Ej: Toda la organización / Casa Matriz y Sucursales")
+            if lbl_tarea: lbl_tarea.setText("Jornada / Turnos:")
+            self.txt_tarea.setPlaceholderText("Ej: Jornada ordinaria 40-42 hrs semanales, turnos administrativos y operativos")
+            if lbl_equipos: lbl_equipos.setText("Dotación / Comités:")
+            self.txt_equipos.setPlaceholderText("N° trabajadores, Comité Paritario, Sindicato, mutualidad afiliada...")
+            self.chk_genero.setText("Incluir enfoque de género e igualdad salarial (DS 44 / Ley 20.348)")
+        elif tipo in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
             if lbl_cargo: lbl_cargo.setText("Área / Cargo:")
             self.txt_cargo.setPlaceholderText("Ej: Toda la organización / Atención a público")
             if lbl_tarea: lbl_tarea.setText("Contexto / Público:")
@@ -463,7 +479,7 @@ class GeneratorPage(QWidget):
         cargo_txt = self.txt_cargo.text().strip()
         tarea_txt = self.txt_tarea.text().strip()
 
-        if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
+        if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN", "RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS"):
             if not cargo_txt:
                 cargo_txt = "Toda la organización"
             if not tarea_txt and not self.txt_rubro.text().strip():
@@ -640,6 +656,12 @@ class GeneratorPage(QWidget):
             base = f"Acta_Denuncia_Resguardo_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
         elif "cronograma_diligencias" in data:
             base = f"Informe_Investigacion_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "libro_1_orden" in data:
+            base = f"RIOHS_Completo_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "clausulas_actualizadas" in data:
+            base = f"Anexo_Actualizacion_RIOHS_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "texto_declaracion_recepcion" in data:
+            base = f"Acta_Entrega_RIOHS_{data.get('empresa', 'Empresa').replace(' ', '_')}"
         elif "filas" in data:
             base = f"MIPER_{data.get('cargo_evaluado', 'Cargo').replace(' ', '_')}"
         elif "secuencia_trabajo_seguro" in data:
@@ -1123,7 +1145,7 @@ class SettingsPage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Vigía SST — Gestión Preventiva DS 44 & Ley Karin")
+        self.setWindowTitle("Vigía SST — Gestión Preventiva DS 44, Ley Karin & RIOHS")
         self.resize(1260, 750)
 
         ico_file = resource_path(os.path.join("assets", "vigia_sst.ico"))
@@ -1151,7 +1173,7 @@ class MainWindow(QMainWindow):
         lbl_brand.setObjectName("SidebarTitle")
         side_layout.addWidget(lbl_brand)
 
-        lbl_sub = QLabel("DS 44 & Ley Karin (21.643)")
+        lbl_sub = QLabel("DS 44 • Ley Karin • RIOHS")
         lbl_sub.setObjectName("SidebarSubtitle")
         side_layout.addWidget(lbl_sub)
 
