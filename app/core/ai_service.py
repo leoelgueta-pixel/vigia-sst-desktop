@@ -6,6 +6,8 @@ from google import genai
 from google.genai import types
 
 from app.core.schemas import (
+    DocumentoDenunciaKarin,
+    DocumentoInvestigacionKarin,
     DocumentoIRL,
     DocumentoMatrizKarin,
     DocumentoMIPER,
@@ -39,6 +41,8 @@ SCHEMA_MAP = {
     "PTS": DocumentoPTS,
     "PROTOCOLO_KARIN": DocumentoProtocoloKarin,
     "MATRIZ_KARIN": DocumentoMatrizKarin,
+    "DENUNCIA_KARIN": DocumentoDenunciaKarin,
+    "INVESTIGACION_KARIN": DocumentoInvestigacionKarin,
 }
 
 
@@ -62,7 +66,7 @@ def generar_documento_ds44(payload: dict, max_reintentos: int = 3) -> dict:
         else "Evaluación estándar según exigencia legal mínima aplicable."
     )
 
-    if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN"):
+    if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
         user_prompt = f"""
 Genera un instrumento preventivo oficial de Ley Karin (Ley N° 21.643 / D.S. N° 21) de tipo **{tipo_doc}** con los siguientes antecedentes:
 

@@ -1092,6 +1092,172 @@ def exportar_protocolo_karin_word(
     return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
 
 
+
+def exportar_denuncia_karin_word(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(
+        data.get(
+            "marco_legal",
+            ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Circular SUSESO N° 3813"],
+        )
+    )
+    parts = [
+        _xml_paragraph(
+            data.get(
+                "titulo_documento",
+                "ACTA DE RECEPCIÓN DE DENUNCIA Y MEDIDAS DE RESGUARDO (LEY 21.643)",
+            ),
+            bold=True,
+            size_pt=14.5,
+            color="1E293B",
+            align="center",
+            space_after=140,
+        ),
+        _xml_mixed_paragraph(
+            [
+                ("Empresa: ", True),
+                (f"{data.get('empresa', '')}   |   ", False),
+                ("Rubro: ", True),
+                (f"{data.get('rubro', '')}\n", False),
+                ("Registro Confidencial: ", True),
+                (f"{data.get('codigo_registro', 'DEN-LK-001')}   |   ", False),
+                ("Fecha Recepción: ", True),
+                (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+                ("Marco Normativo: ", True),
+                (marco_txt, False),
+            ]
+        ),
+        _xml_heading("1. ANTECEDENTES DE LA DENUNCIA Y CONTEXTO DE LOS HECHOS (RESERVADO)"),
+        _xml_paragraph(data.get("antecedentes_denuncia_y_contexto", "")),
+        _xml_heading("2. DERECHOS Y GARANTÍAS DE LAS PARTES (D.S. N° 21)"),
+    ]
+
+    for der in data.get("derechos_y_garantias_partes", []):
+        parts.append(_xml_bullet(der))
+
+    parts.append(_xml_heading("3. MEDIDAS DE RESGUARDO INMEDIATAS ADOPTADAS"))
+    resg_rows = [
+        [
+            m.get("medida", ""),
+            m.get("responsable_ejecucion", ""),
+            m.get("plazo_implementacion", ""),
+        ]
+        for m in data.get("medidas_resguardo_inmediatas", [])
+    ]
+    parts.append(
+        _xml_table(
+            ["Medida de Resguardo", "Responsable Ejecución", "Plazo"],
+            resg_rows,
+        )
+    )
+
+    parts.append(_xml_heading("4. DERIVACIÓN A ATENCIÓN PSICOLÓGICA TEMPRANA (ORGANISMO ADMINISTRADOR)"))
+    parts.append(_xml_paragraph(data.get("derivacion_atencion_psicologica", "")))
+
+    parts.append(_xml_heading("5. CONTINUIDAD DEL PROCEDIMIENTO Y PLAZOS LEGALES (3 / 30 DÍAS)"))
+    parts.append(_xml_paragraph(data.get("proximos_pasos_y_plazos", "")))
+
+    parts.append(_xml_heading("6. CONSTANCIA DE RECEPCIÓN CONFIDENCIAL Y FIRMAS"))
+    parts.append(
+        _xml_table(
+            ["PERSONA DENUNCIANTE", "RECEPTOR / PREVENCIÓN O RR.HH."],
+            [
+                [
+                    "\nNombre Completo:\nRUT:\nCargo / Área:\nHora Recepción:\n\nFirma:",
+                    _formatear_bloque_prevencionista(data),
+                ]
+            ],
+        )
+    )
+
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
+def exportar_investigacion_karin_word(
+    data: dict, filepath: str, logo_path: str | None = None
+) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(
+        data.get(
+            "marco_legal",
+            ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Código del Trabajo Art. 211-B"],
+        )
+    )
+    parts = [
+        _xml_paragraph(
+            data.get(
+                "titulo_documento",
+                "PAUTA E INFORME DE INVESTIGACIÓN INTERNA LEY KARIN (D.S. N° 21)",
+            ),
+            bold=True,
+            size_pt=14.5,
+            color="1E293B",
+            align="center",
+            space_after=140,
+        ),
+        _xml_mixed_paragraph(
+            [
+                ("Empresa: ", True),
+                (f"{data.get('empresa', '')}   |   ", False),
+                ("Rubro: ", True),
+                (f"{data.get('rubro', '')}\n", False),
+                ("Expediente Reservado: ", True),
+                (f"{data.get('codigo_expediente', 'INV-LK-001')}   |   ", False),
+                ("Fecha Emisión: ", True),
+                (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+                ("Marco Normativo: ", True),
+                (marco_txt, False),
+            ]
+        ),
+        _xml_heading("1. OBJETIVO Y PRINCIPIOS RECTORES DE LA INVESTIGACIÓN"),
+        _xml_paragraph(data.get("objetivo_y_principios_investigacion", "")),
+        _xml_heading("2. CRONOGRAMA DE DILIGENCIAS INVESTIGATIVAS (PLAZO MÁXIMO 30 DÍAS)"),
+    ]
+
+    dil_rows = [
+        [
+            str(d.get("numero_diligencia", "")),
+            d.get("etapa_o_actuacion", ""),
+            d.get("plazo_referencial", ""),
+            d.get("descripcion_metodologica", ""),
+        ]
+        for d in data.get("cronograma_diligencias", [])
+    ]
+    parts.append(
+        _xml_table(
+            ["N°", "Etapa / Actuación", "Plazo Referencial", "Metodología y Resguardo"],
+            dil_rows,
+        )
+    )
+
+    parts.append(_xml_heading("3. PAUTA DE ENTREVISTAS Y VALORACIÓN OBJETIVA DE PRUEBAS"))
+    for pauta in data.get("pauta_entrevistas_y_valoracion_prueba", []):
+        parts.append(_xml_bullet(pauta))
+
+    parts.append(_xml_heading("4. ESTRUCTURA DE CONCLUSIONES, MEDIDAS CORRECTIVAS Y SANCIONES"))
+    parts.append(_xml_paragraph(data.get("estructura_conclusiones_y_medidas", "")))
+
+    parts.append(_xml_heading("5. REMISIÓN A LA DIRECCIÓN DEL TRABAJO"))
+    parts.append(_xml_paragraph(data.get("remision_inspeccion_trabajo", "")))
+
+    parts.append(_xml_heading("6. FIRMA DE PERSONA INVESTIGADORA Y CONTROL DE REMISIÓN"))
+    parts.append(
+        _xml_table(
+            ["PERSONA INVESTIGADORA DESIGNADA", "REPRESENTANTE LEGAL / REMISIÓN DT"],
+            [
+                [
+                    _formatear_bloque_prevencionista(data),
+                    "\nNombre:\nCargo:\nFecha Remisión DT:\n\nFirma:",
+                ]
+            ],
+        )
+    )
+
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
 def exportar_documento(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
@@ -1099,6 +1265,10 @@ def exportar_documento(
         return exportar_matriz_karin_excel(data, filepath, logo_path=logo_path)
     if "procedimiento_investigacion_y_plazos" in data:
         return exportar_protocolo_karin_word(data, filepath, logo_path=logo_path)
+    if "antecedentes_denuncia_y_contexto" in data:
+        return exportar_denuncia_karin_word(data, filepath, logo_path=logo_path)
+    if "cronograma_diligencias" in data:
+        return exportar_investigacion_karin_word(data, filepath, logo_path=logo_path)
     if "filas" in data:
         return exportar_miper_excel(data, filepath, logo_path=logo_path)
     if "secuencia_trabajo_seguro" in data:
@@ -1711,6 +1881,181 @@ def _render_protocolo_karin_html(data: dict, logo_path: str | None = None) -> st
     """
 
 
+
+def _render_denuncia_karin_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(
+        ", ".join(data.get("marco_legal", ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Circular SUSESO N° 3813"]))
+    )
+    der_li = "".join(f"<li>{_html_escape(d)}</li>" for d in data.get("derechos_y_garantias_partes", []))
+    resg_rows = "".join(
+        "<tr>"
+        f"<td>{_html_escape(m.get('medida', ''))}</td>"
+        f"<td>{_html_escape(m.get('responsable_ejecucion', ''))}</td>"
+        f'<td align="center"><b>{_html_escape(m.get("plazo_implementacion", ""))}</b></td>'
+        "</tr>"
+        for m in data.get("medidas_resguardo_inmediatas", [])
+    )
+
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }}
+        h1 {{ text-align: center; color: #1e293b; font-size: 13.5pt; margin-bottom: 6px; }}
+        h2 {{ color: #1e293b; font-size: 10.5pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-top: 12px; margin-bottom: 5px; }}
+        .meta {{ background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; margin-bottom: 10px; }}
+        ul {{ margin-top: 3px; margin-bottom: 6px; padding-left: 18px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; margin-top: 6px; }}
+        table.grid th {{ background-color: #6d28d9; color: #ffffff; border: 1px solid #cbd5e1; padding: 5px; font-size: 8.5pt; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 8.5pt; }}
+    </style>
+    </head>
+    <body>
+        {logo_block}
+        <h1>{_html_escape(data.get("titulo_documento", "ACTA DE RECEPCIÓN DE DENUNCIA Y MEDIDAS DE RESGUARDO"))}</h1>
+        <div class="meta">
+            <b>Empresa:</b> {_html_escape(data.get("empresa", ""))} &nbsp;|&nbsp;
+            <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/>
+            <b>Registro Confidencial:</b> {_html_escape(data.get("codigo_registro", "DEN-LK-001"))} &nbsp;|&nbsp;
+            <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/>
+            <b>Marco Legal:</b> {marco_txt}
+        </div>
+
+        <h2>1. ANTECEDENTES DE LA DENUNCIA Y CONTEXTO DE LOS HECHOS (RESERVADO)</h2>
+        <p>{_html_escape(data.get("antecedentes_denuncia_y_contexto", ""))}</p>
+
+        <h2>2. DERECHOS Y GARANTÍAS DE LAS PARTES (D.S. N° 21)</h2>
+        <ul>{der_li}</ul>
+
+        <h2>3. MEDIDAS DE RESGUARDO INMEDIATAS ADOPTADAS</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>Medida de Resguardo</th>
+                    <th width="160">Responsable Ejecución</th>
+                    <th width="110">Plazo</th>
+                </tr>
+            </thead>
+            <tbody>{resg_rows}</tbody>
+        </table>
+
+        <h2>4. DERIVACIÓN A ATENCIÓN PSICOLÓGICA TEMPRANA (ORGANISMO ADMINISTRADOR)</h2>
+        <p>{_html_escape(data.get("derivacion_atencion_psicologica", ""))}</p>
+
+        <h2>5. CONTINUIDAD DEL PROCEDIMIENTO Y PLAZOS LEGALES (3 / 30 DÍAS)</h2>
+        <p>{_html_escape(data.get("proximos_pasos_y_plazos", ""))}</p>
+
+        <h2>6. CONSTANCIA DE RECEPCIÓN CONFIDENCIAL Y FIRMAS</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>PERSONA DENUNCIANTE</th>
+                    <th>RECEPTOR / PREVENCIÓN O RR.HH.</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><br/>Nombre Completo:<br/>RUT:<br/>Cargo / Área:<br/>Hora Recepción:<br/><br/>Firma:</td>
+                    <td>{firma_prev_html}</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
+def _render_investigacion_karin_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(
+        ", ".join(data.get("marco_legal", ["Ley N° 21.643", "D.S. N° 21 Mintrab", "Código del Trabajo Art. 211-B"]))
+    )
+    pautas_li = "".join(f"<li>{_html_escape(x)}</li>" for x in data.get("pauta_entrevistas_y_valoracion_prueba", []))
+    dil_rows = "".join(
+        "<tr>"
+        f'<td align="center">{_html_escape(d.get("numero_diligencia", ""))}</td>'
+        f"<td><b>{_html_escape(d.get('etapa_o_actuacion', ''))}</b></td>"
+        f'<td align="center"><b>{_html_escape(d.get("plazo_referencial", ""))}</b></td>'
+        f"<td>{_html_escape(d.get('descripcion_metodologica', ''))}</td>"
+        "</tr>"
+        for d in data.get("cronograma_diligencias", [])
+    )
+
+    return f"""
+    <html>
+    <head>
+    <style>
+        body {{ font-family: Calibri, Arial, sans-serif; color: #0f172a; font-size: 9.5pt; line-height: 1.35; }}
+        h1 {{ text-align: center; color: #1e293b; font-size: 13.5pt; margin-bottom: 6px; }}
+        h2 {{ color: #1e293b; font-size: 10.5pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-top: 12px; margin-bottom: 5px; }}
+        .meta {{ background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; margin-bottom: 10px; }}
+        ul {{ margin-top: 3px; margin-bottom: 6px; padding-left: 18px; }}
+        table.grid {{ width: 100%; border-collapse: collapse; margin-top: 6px; }}
+        table.grid th {{ background-color: #6d28d9; color: #ffffff; border: 1px solid #cbd5e1; padding: 5px; font-size: 8.5pt; }}
+        table.grid td {{ border: 1px solid #cbd5e1; padding: 5px; vertical-align: top; font-size: 8.5pt; }}
+    </style>
+    </head>
+    <body>
+        {logo_block}
+        <h1>{_html_escape(data.get("titulo_documento", "PAUTA E INFORME DE INVESTIGACIÓN INTERNA LEY KARIN"))}</h1>
+        <div class="meta">
+            <b>Empresa:</b> {_html_escape(data.get("empresa", ""))} &nbsp;|&nbsp;
+            <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/>
+            <b>Expediente Reservado:</b> {_html_escape(data.get("codigo_expediente", "INV-LK-001"))} &nbsp;|&nbsp;
+            <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/>
+            <b>Marco Legal:</b> {marco_txt}
+        </div>
+
+        <h2>1. OBJETIVO Y PRINCIPIOS RECTORES DE LA INVESTIGACIÓN</h2>
+        <p>{_html_escape(data.get("objetivo_y_principios_investigacion", ""))}</p>
+
+        <h2>2. CRONOGRAMA DE DILIGENCIAS INVESTIGATIVAS (PLAZO MÁXIMO 30 DÍAS)</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th width="35">N°</th>
+                    <th width="145">Etapa / Actuación</th>
+                    <th width="105">Plazo</th>
+                    <th>Metodología y Resguardo</th>
+                </tr>
+            </thead>
+            <tbody>{dil_rows}</tbody>
+        </table>
+
+        <h2>3. PAUTA DE ENTREVISTAS Y VALORACIÓN OBJETIVA DE PRUEBAS</h2>
+        <ul>{pautas_li}</ul>
+
+        <h2>4. ESTRUCTURA DE CONCLUSIONES, MEDIDAS CORRECTIVAS Y SANCIONES</h2>
+        <p>{_html_escape(data.get("estructura_conclusiones_y_medidas", ""))}</p>
+
+        <h2>5. REMISIÓN A LA DIRECCIÓN DEL TRABAJO</h2>
+        <p>{_html_escape(data.get("remision_inspeccion_trabajo", ""))}</p>
+
+        <h2>6. FIRMA DE PERSONA INVESTIGADORA Y CONTROL DE REMISIÓN</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>PERSONA INVESTIGADORA DESIGNADA</th>
+                    <th>REPRESENTANTE LEGAL / REMISIÓN DT</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{firma_prev_html}</td>
+                    <td><br/>Nombre:<br/>Cargo:<br/>Fecha Remisión DT:<br/><br/>Firma:</td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+    </html>
+    """
+
+
 def exportar_documento_pdf(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
@@ -1721,6 +2066,12 @@ def exportar_documento_pdf(
         orientation = QPageLayout.Orientation.Landscape
     elif "procedimiento_investigacion_y_plazos" in data:
         html = _render_protocolo_karin_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "antecedentes_denuncia_y_contexto" in data:
+        html = _render_denuncia_karin_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "cronograma_diligencias" in data:
+        html = _render_investigacion_karin_html(data, logo_path=logo_real)
         orientation = QPageLayout.Orientation.Portrait
     elif "filas" in data:
         html = _render_miper_html(data, logo_path=logo_real)

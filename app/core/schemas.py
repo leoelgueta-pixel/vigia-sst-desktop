@@ -222,3 +222,74 @@ class DocumentoMatrizKarin(BaseModel):
     filas_karin: list[FilaMatrizKarin] = Field(
         ..., description="Mínimo 5 a 7 filas cubriendo acoso laboral, acoso sexual, violencia de terceros y conductas sexistas."
     )
+
+
+# ==============================================================================
+# 6. ESQUEMA PARA ACTA DE DENUNCIA Y MEDIDAS DE RESGUARDO (LEY KARIN)
+# ==============================================================================
+class MedidaResguardoKarin(BaseModel):
+    medida: str = Field(
+        ..., description="Medida inmediata de protección (separación de espacios, redistribución de jornada/turnos, etc.)."
+    )
+    responsable_ejecucion: str = Field(..., description="Cargo responsable de aplicar la medida de inmediato.")
+    plazo_implementacion: str = Field(..., description="Ej: Inmediato / Dentro de 24 horas.")
+
+
+class DocumentoDenunciaKarin(BaseModel):
+    titulo_documento: str
+    codigo_registro: str = Field(..., description="Ej: DEN-LK-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str] = Field(
+        ..., description="Ley N° 21.643, D.S. N° 21 Mintrab, Código del Trabajo Art. 211-A y 211-B, Circular SUSESO N° 3813."
+    )
+    antecedentes_denuncia_y_contexto: str = Field(
+        ..., description="Registro objetivo y confidencial de la conducta denunciada (acoso sexual, laboral o violencia de terceros), circunstancias y medios de prueba."
+    )
+    derechos_y_garantias_partes: list[str] = Field(
+        ..., description="Garantías de confidencialidad, imparcialidad, celeridad, perspectiva de género y no represalias."
+    )
+    medidas_resguardo_inmediatas: list[MedidaResguardoKarin] = Field(
+        ..., description="Medidas urgentes adoptadas para proteger la integridad física y psíquica de la persona denunciante."
+    )
+    derivacion_atencion_psicologica: str = Field(
+        ..., description="Procedimiento de derivación inmediata al Organismo Administrador Ley 16.744 (ACHS, Mutual, IST, ISL) para atención psicológica temprana."
+    )
+    proximos_pasos_y_plazos: str = Field(
+        ..., description="Gestión dentro de 3 días hábiles (inicio investigación interna o derivación a Inspección del Trabajo) y plazo máximo de 30 días."
+    )
+
+
+# ==============================================================================
+# 7. ESQUEMA PARA PAUTA E INFORME DE INVESTIGACIÓN INTERNA (D.S. N° 21)
+# ==============================================================================
+class DiligenciaInvestigacionKarin(BaseModel):
+    numero_diligencia: int
+    etapa_o_actuacion: str = Field(..., description="Ej: Notificación inicio, Toma de declaración denunciante, Testigos, Informe final.")
+    plazo_referencial: str = Field(..., description="Ej: Días 1 a 3 hábiles, Días 4 a 15, Antes del día 30.")
+    descripcion_metodologica: str = Field(
+        ..., description="Actuación imparcial bajo reserva, perspectiva de género, no revictimización y registro en acta."
+    )
+
+
+class DocumentoInvestigacionKarin(BaseModel):
+    titulo_documento: str
+    codigo_expediente: str = Field(..., description="Ej: INV-LK-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str]
+    objetivo_y_principios_investigacion: str = Field(
+        ..., description="Alcance de la investigación interna conforme a confidencialidad, imparcialidad, celeridad y perspectiva de género."
+    )
+    cronograma_diligencias: list[DiligenciaInvestigacionKarin] = Field(
+        ..., description="Secuencia completa de diligencias investigativas dentro del plazo legal de 30 días."
+    )
+    pauta_entrevistas_y_valoracion_prueba: list[str] = Field(
+        ..., description="Reglas de entrevista separada (prohibición de careos), resguardo documental y valoración objetiva de antecedentes."
+    )
+    estructura_conclusiones_y_medidas: str = Field(
+        ..., description="Criterios para determinar existencia de conductas, medidas correctivas organizacionales y aplicación de sanciones RIOHS (15 días corridos tras pronunciamiento DT)."
+    )
+    remision_inspeccion_trabajo: str = Field(
+        ..., description="Obligación de remitir el expediente e informe de conclusiones a la Dirección del Trabajo dentro de los 30 días desde recibida la denuncia."
+    )

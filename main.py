@@ -277,6 +277,8 @@ class GeneratorPage(QWidget):
             "IRL (Información de Riesgos Laborales)",
             "PROTOCOLO_KARIN (Protocolo de Prevención Ley 21.643 / DS 21)",
             "MATRIZ_KARIN (Matriz de Riesgos Psicosociales y Violencia)",
+            "DENUNCIA_KARIN (Acta de Denuncia y Medidas de Resguardo Ley 21.643)",
+            "INVESTIGACION_KARIN (Pauta e Informe de Investigación Interna DS 21)",
         ])
         self.cmb_tipo.currentIndexChanged.connect(self.on_doc_type_changed)
 
@@ -376,7 +378,7 @@ class GeneratorPage(QWidget):
         lbl_cargo = self.form_layout.labelForField(self.txt_cargo)
         lbl_tarea = self.form_layout.labelForField(self.txt_tarea)
         lbl_equipos = self.form_layout.labelForField(self.txt_equipos)
-        if tipo in ("PROTOCOLO_KARIN", "MATRIZ_KARIN"):
+        if tipo in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
             if lbl_cargo: lbl_cargo.setText("Área / Cargo:")
             self.txt_cargo.setPlaceholderText("Ej: Toda la organización / Atención a público")
             if lbl_tarea: lbl_tarea.setText("Contexto / Público:")
@@ -440,7 +442,7 @@ class GeneratorPage(QWidget):
         cargo_txt = self.txt_cargo.text().strip()
         tarea_txt = self.txt_tarea.text().strip()
 
-        if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN"):
+        if tipo_doc in ("PROTOCOLO_KARIN", "MATRIZ_KARIN", "DENUNCIA_KARIN", "INVESTIGACION_KARIN"):
             if not cargo_txt:
                 cargo_txt = "Toda la organización"
             if not tarea_txt and not self.txt_rubro.text().strip():
@@ -613,6 +615,10 @@ class GeneratorPage(QWidget):
             base = f"Matriz_Ley_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
         elif "procedimiento_investigacion_y_plazos" in data:
             base = f"Protocolo_Ley_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "antecedentes_denuncia_y_contexto" in data:
+            base = f"Acta_Denuncia_Resguardo_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "cronograma_diligencias" in data:
+            base = f"Informe_Investigacion_Karin_{data.get('empresa', 'Empresa').replace(' ', '_')}"
         elif "filas" in data:
             base = f"MIPER_{data.get('cargo_evaluado', 'Cargo').replace(' ', '_')}"
         elif "secuencia_trabajo_seguro" in data:
