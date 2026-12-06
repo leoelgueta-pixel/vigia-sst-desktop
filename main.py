@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QListView,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -296,6 +297,16 @@ class GeneratorPage(QWidget):
         self.cmb_tipo = QComboBox()
         self.cmb_tipo.addItems(self.docs_ds44)
         self.cmb_tipo.currentIndexChanged.connect(self.on_doc_type_changed)
+
+        for _cmb in (self.cmb_normativa, self.cmb_tipo):
+            _view = QListView(_cmb)
+            _view.setStyleSheet(
+                "QListView { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; outline: 0; }"
+                "QListView::item { padding: 6px 10px; color: #0f172a; background-color: #ffffff; }"
+                "QListView::item:hover { background-color: #e2e8f0; color: #0f172a; }"
+                "QListView::item:selected { background-color: #2563eb; color: #ffffff; }"
+            )
+            _cmb.setView(_view)
 
         self.cmb_empresa_guardada = QComboBox()
         self.cmb_empresa_guardada.currentIndexChanged.connect(self.on_saved_company_selected)
@@ -1237,6 +1248,17 @@ class MainWindow(QMainWindow):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    except Exception:
+        pass
+    app.setStyleSheet(
+        app.styleSheet()
+        + "\nQComboBox QAbstractItemView, QListView { background-color: #ffffff; color: #0f172a; selection-background-color: #2563eb; selection-color: #ffffff; }"
+        + "\nQCheckBox, QFormLayout QLabel { color: #1e293b; }"
+        + "\nQMenu { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }"
+        + "\nQMenu::item:selected { background-color: #2563eb; color: #ffffff; }"
+    )
     app.setStyleSheet(STYLESHEET)
     window = MainWindow()
     window.show()
