@@ -38,8 +38,13 @@ Reglas obligatorias de redacción:
 4. Para documentos de Reglamento Interno (RIOHS_COMPLETO, ANEXO_RIOHS, ACTA_RIOHS):
    - Integra armónicamente el Código del Trabajo (Arts. 153-157), el D.S. N° 44 (que reemplazó al D.S. N° 40), la Ley N° 21.643 (Ley Karin) y su D.S. N° 21, la Ley N° 21.561 (40 Horas), la Ley N° 21.645 (Conciliación Familiar) y la Ley N° 20.348 (Igualdad Salarial).
    - Redacta articulado claro, formal y aplicable a la dotación y rubro de la empresa cliente.
-5. Sé exhaustivo, práctico y específico al cargo, entorno y antecedentes indicados por el usuario.
+5. Para documentos de Planes de Emergencia y Evacuación (PLAN_EMERGENCIA, INFORME_SIMULACRO, INVENTARIO_EMERGENCIA):
+   - Aplica D.S. N° 44 Mintrab (Art. 14), Art. 184 bis CT (riesgo grave e inminente) y D.S. N° 594 Minsal (Arts. 37-52, altura extintores 1,30 m, potencial de extinción y señalética NCh 2111).
+   - Considera evacuación inclusiva y asistida para personas con movilidad reducida, embarazadas o visitantes.
+6. Sé exhaustivo, práctico y específico al cargo, entorno y antecedentes indicados por el usuario.
 """
+
+from app.core.schemas import DocumentoInformeSimulacro, DocumentoInventarioEmergencia, DocumentoPlanEmergencia
 
 SCHEMA_MAP = {
     "MIPER": DocumentoMIPER,
@@ -52,6 +57,9 @@ SCHEMA_MAP = {
     "RIOHS_COMPLETO": DocumentoRiohsCompleto,
     "ANEXO_RIOHS": DocumentoAnexoRiohs,
     "ACTA_RIOHS": DocumentoActaRiohs,
+    "PLAN_EMERGENCIA": DocumentoPlanEmergencia,
+    "INFORME_SIMULACRO": DocumentoInformeSimulacro,
+    "INVENTARIO_EMERGENCIA": DocumentoInventarioEmergencia,
 }
 
 
@@ -75,7 +83,17 @@ def generar_documento_ds44(payload: dict, max_reintentos: int = 3) -> dict:
         else "Evaluación estándar según exigencia legal mínima aplicable."
     )
 
-    if tipo_doc in ("RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS"):
+    if tipo_doc in ("PLAN_EMERGENCIA", "INFORME_SIMULACRO", "INVENTARIO_EMERGENCIA"):
+        user_prompt = f"""
+Genera un instrumento técnico oficial de tipo **{tipo_doc}** conforme a D.S. N° 44 Mintrab Art. 14, D.S. N° 594 Minsal Arts. 37-52, Ley N° 16.744 y Art. 184 bis CT:
+- **Empresa cliente:** {payload.get('empresa', 'No especificada')}
+- **Rubro o actividad:** {payload.get('rubro', 'General')}
+- **Centro de trabajo / Áreas:** {payload.get('cargo', 'Instalación principal')}
+- **Operaciones, jornada y aforo:** {payload.get('tarea', 'Operación habitual con personal y visitas')}
+- **Equipamiento existente / Entorno:** {payload.get('equipos') or 'Inferir dotación estándar de extintores PQS/CO2, red húmeda, botiquín y zonas de seguridad'}
+- **Enfoque inclusivo y evacuación asistida:** {enfoque_genero_txt}
+"""
+    elif tipo_doc in ("RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS"):
         user_prompt = f"""
 Genera un instrumento reglamentario oficial de tipo **{tipo_doc}** conforme a la legislación laboral chilena vigente (Código del Trabajo Arts. 153-157, D.S. N° 44, Ley Karin N° 21.643 / D.S. N° 21 y Ley N° 21.561) con los siguientes antecedentes:
 

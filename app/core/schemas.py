@@ -370,3 +370,96 @@ class DocumentoActaRiohs(BaseModel):
     instrucciones_archivo_carpeta: str = Field(
         ..., description="Indicaciones para archivo en carpeta personal del trabajador y respaldo digital."
     )
+
+
+# ==============================================================================
+# 9. ESQUEMAS PARA PLANES DE EMERGENCIA Y EVACUACIÓN (D.S. N° 44 / D.S. N° 594)
+# ==============================================================================
+class AmenazaEmergencia(BaseModel):
+    tipo_amenaza: str = Field(..., description="Ej: Sismo, Amago o incendio, Fuga de gas/sustancias, Corte de suministros, Emergencia médica.")
+    nivel_riesgo: str = Field(..., description="Ej: Alto / Crítico, Medio / Moderado")
+    zonas_afectadas: str = Field(..., description="Áreas, bodegas, talleres o puestos expuestos.")
+    medidas_mitigacion: str = Field(..., description="Controles preventivos, detección, corte de energía y vías de escape.")
+
+
+class RolEmergencia(BaseModel):
+    rol: str = Field(..., description="Ej: Coordinador General, Líder de Evacuación, Brigada Extintores, Brigada Primeros Auxilios.")
+    funciones_antes: str = Field(..., description="Acciones preventivas, revisión de vías y capacitación.")
+    funciones_durante: str = Field(..., description="Acciones inmediatas al activarse la alarma.")
+    funciones_despues: str = Field(..., description="Conteo en Zona de Seguridad, evaluación de daños y autorización de reingreso.")
+
+
+class ProcedimientoEmergencia(BaseModel):
+    escenario: str = Field(..., description="Escenario de emergencia (ej: En caso de Sismo, En caso de Incendio, Evacuación General).")
+    pasos_actuacion: list[str] = Field(..., description="Secuencia ordenada y práctica de actuación paso a paso.")
+
+
+class ContactoEmergencia(BaseModel):
+    entidad: str = Field(..., description="Ej: Mutualidad, Ambulancia SAMU, Bomberos, Carabineros, Emergencia Eléctrica/Gas.")
+    telefono_contacto: str = Field(..., description="Número telefónico de emergencia.")
+    observacion: str = Field(..., description="Centro asistencial más cercano o instrucción de llamada.")
+
+
+class DocumentoPlanEmergencia(BaseModel):
+    titulo_documento: str
+    codigo_documento: str = Field(..., description="Ej: PE-SST-001")
+    empresa: str
+    rubro: str
+    centro_trabajo: str = Field(..., description="Instalación, sucursal, obra o área cubierta por el plan.")
+    marco_legal: list[str] = Field(..., description="D.S. N° 44 Mintrab (Art. 14), D.S. N° 594 Minsal (Arts. 37-52), Ley N° 16.744, Art. 184 bis CT, NCh 2111.")
+    objetivo_y_alcance: str
+    analisis_amenazas: list[AmenazaEmergencia]
+    estructura_organizacional_brigada: list[RolEmergencia]
+    procedimientos_actuacion: list[ProcedimientoEmergencia]
+    rutas_evacuacion_y_zonas_seguridad: str
+    telefonos_emergencia: list[ContactoEmergencia]
+
+
+class HitoSimulacro(BaseModel):
+    evento_o_sector: str
+    tiempo_objetivo: str
+    tiempo_registrado: str
+    observacion: str
+
+
+class AccionMejoraSimulacro(BaseModel):
+    hallazgo: str
+    accion_correctiva: str
+    responsable: str
+    plazo_implementacion: str
+
+
+class DocumentoInformeSimulacro(BaseModel):
+    titulo_documento: str
+    codigo_registro: str = Field(..., description="Ej: SIM-SST-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str]
+    antecedentes_simulacro: str
+    cronograma_y_tiempos_evacuacion: list[HitoSimulacro]
+    evaluacion_desempeno: list[str]
+    brechas_detectadas: list[str]
+    plan_mejora_simulacro: list[AccionMejoraSimulacro]
+    conclusion_general: str
+
+
+class FilaInventarioEmergencia(BaseModel):
+    codigo_equipo: str
+    tipo_recurso: str
+    ubicacion_exacta: str
+    capacidad_o_especificacion: str
+    senaletica_y_acceso: str
+    fecha_ultima_mantencion: str
+    estado_operativo: str
+    accion_requerida: str
+
+
+class DocumentoInventarioEmergencia(BaseModel):
+    titulo_documento: str
+    codigo_inventario: str = Field(..., description="Ej: INV-EMERG-001")
+    empresa: str
+    rubro: str
+    marco_legal: list[str]
+    resumen_cumplimiento_ds594: str
+    filas_inventario: list[FilaInventarioEmergencia]
+    observaciones_generales: list[str]

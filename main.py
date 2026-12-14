@@ -288,10 +288,16 @@ class GeneratorPage(QWidget):
             "ACTA_RIOHS (Comprobante de Entrega y Toma de Conocimiento Art. 156 CT)",
         ]
 
+        self.docs_emergencia = [
+            "PLAN_EMERGENCIA (Plan Integral de Emergencia y Evacuación DS 44 / DS 594)",
+            "INFORME_SIMULACRO (Pauta e Informe de Evaluación de Simulacro)",
+            "INVENTARIO_EMERGENCIA (Catastro Extintores, Red Húmeda y Señalética DS 594)",
+        ]
         self.cmb_normativa = QComboBox()
         self.cmb_normativa.addItem("Decreto Supremo N° 44 (Prevención de Riesgos)", "DS44")
         self.cmb_normativa.addItem("Ley Karin N° 21.643 / D.S. N° 21 (Acoso y Violencia)", "KARIN")
         self.cmb_normativa.addItem("Reglamento Interno (RIOHS — CT, DS 44 y Ley Karin)", "RIOHS")
+        self.cmb_normativa.addItem("Planes de Emergencia y Evacuación (D.S. N° 44 / D.S. N° 594)", "EMERGENCIA")
         self.cmb_normativa.currentIndexChanged.connect(self.on_normativa_changed)
 
         self.cmb_tipo = QComboBox()
@@ -408,6 +414,8 @@ class GeneratorPage(QWidget):
             self.cmb_tipo.addItems(self.docs_ley_karin)
         elif normativa == "RIOHS":
             self.cmb_tipo.addItems(self.docs_riohs)
+        elif normativa == "EMERGENCIA":
+            self.cmb_tipo.addItems(self.docs_emergencia)
         else:
             self.cmb_tipo.addItems(self.docs_ds44)
         self.cmb_tipo.blockSignals(False)
@@ -418,7 +426,15 @@ class GeneratorPage(QWidget):
         lbl_cargo = self.form_layout.labelForField(self.txt_cargo)
         lbl_tarea = self.form_layout.labelForField(self.txt_tarea)
         lbl_equipos = self.form_layout.labelForField(self.txt_equipos)
-        if tipo in ("RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS"):
+        if tipo in ("PLAN_EMERGENCIA", "INFORME_SIMULACRO", "INVENTARIO_EMERGENCIA"):
+            if lbl_cargo: lbl_cargo.setText("Centro / Áreas:")
+            self.txt_cargo.setPlaceholderText("Ej: Casa Matriz, Bodega Central y Sala de Ventas")
+            if lbl_tarea: lbl_tarea.setText("Operación / Aforo:")
+            self.txt_tarea.setPlaceholderText("Ej: Atención presencial, 45 trabajadores, horario continuado")
+            if lbl_equipos: lbl_equipos.setText("Equipos / Entorno:")
+            self.txt_equipos.setPlaceholderText("Extintores PQS/CO2, red húmeda, botiquín, punto de encuentro...")
+            self.chk_genero.setText("Incluir evacuación inclusiva y asistida (movilidad reducida / embarazadas)")
+        elif tipo in ("RIOHS_COMPLETO", "ANEXO_RIOHS", "ACTA_RIOHS", "PLAN_EMERGENCIA", "INFORME_SIMULACRO", "INVENTARIO_EMERGENCIA"):
             if lbl_cargo: lbl_cargo.setText("Alcance / Área:")
             self.txt_cargo.setPlaceholderText("Ej: Toda la organización / Casa Matriz y Sucursales")
             if lbl_tarea: lbl_tarea.setText("Jornada / Turnos:")
@@ -673,6 +689,12 @@ class GeneratorPage(QWidget):
             base = f"Anexo_Actualizacion_RIOHS_{data.get('empresa', 'Empresa').replace(' ', '_')}"
         elif "texto_declaracion_recepcion" in data:
             base = f"Acta_Entrega_RIOHS_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "estructura_organizacional_brigada" in data:
+            base = f"Plan_Emergencia_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "cronograma_y_tiempos_evacuacion" in data:
+            base = f"Informe_Simulacro_{data.get('empresa', 'Empresa').replace(' ', '_')}"
+        elif "filas_inventario" in data:
+            base = f"Inventario_Emergencia_DS594_{data.get('empresa', 'Empresa').replace(' ', '_')}"
         elif "filas" in data:
             base = f"MIPER_{data.get('cargo_evaluado', 'Cargo').replace(' ', '_')}"
         elif "secuencia_trabajo_seguro" in data:
@@ -1156,7 +1178,7 @@ class SettingsPage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Vigía SST — Gestión Preventiva DS 44, Ley Karin & RIOHS")
+        self.setWindowTitle("Vigía SST — Gestión Preventiva DS 44, Ley Karin, RIOHS & Emergencias")
         self.resize(1260, 750)
 
         ico_file = resource_path(os.path.join("assets", "vigia_sst.ico"))
@@ -1184,7 +1206,7 @@ class MainWindow(QMainWindow):
         lbl_brand.setObjectName("SidebarTitle")
         side_layout.addWidget(lbl_brand)
 
-        lbl_sub = QLabel("DS 44 • Ley Karin • RIOHS")
+        lbl_sub = QLabel("DS 44 • Ley Karin • RIOHS • Emergencias")
         lbl_sub.setObjectName("SidebarSubtitle")
         side_layout.addWidget(lbl_sub)
 

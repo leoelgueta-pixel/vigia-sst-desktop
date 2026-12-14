@@ -1471,6 +1471,141 @@ def exportar_acta_riohs_word(
     return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
 
 
+
+def exportar_plan_emergencia_word(data: dict, filepath: str, logo_path: str | None = None) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(data.get("marco_legal", ["D.S. N° 44 Mintrab (Art. 14)", "D.S. N° 594 Minsal (Arts. 37-52)", "Ley N° 16.744", "Art. 184 bis CT"]))
+    parts = [
+        _xml_paragraph(data.get("titulo_documento", "PLAN INTEGRAL DE EMERGENCIA Y EVACUACIÓN"), bold=True, size_pt=15, color="1E293B", align="center", space_after=140),
+        _xml_mixed_paragraph([
+            ("Empresa: ", True), (f"{data.get('empresa', '')}   |   ", False),
+            ("Rubro: ", True), (f"{data.get('rubro', '')}\n", False),
+            ("Centro de Trabajo: ", True), (f"{data.get('centro_trabajo', 'Instalación Principal')}   |   ", False),
+            ("Código: ", True), (f"{data.get('codigo_documento', 'PE-SST-001')}\n", False),
+            ("Fecha Emisión: ", True), (f"{datetime.now().strftime('%d-%m-%Y')}   |   ", False),
+            ("Marco Legal: ", True), (marco_txt, False),
+        ]),
+        _xml_heading("1. OBJETIVO, ALCANCE Y CRITERIO DE EVACUACIÓN (ART. 184 BIS CT)"),
+        _xml_paragraph(data.get("objetivo_y_alcance", "")),
+        _xml_heading("2. ANÁLISIS DE AMENAZAS Y VULNERABILIDAD DEL CENTRO DE TRABAJO"),
+    ]
+    filas_amenazas = [[a.get("tipo_amenaza", ""), a.get("nivel_riesgo", ""), a.get("zonas_afectadas", ""), a.get("medidas_mitigacion", "")] for a in data.get("analisis_amenazas", [])]
+    if filas_amenazas:
+        parts.append(_xml_table(["Amenaza / Escenario", "Nivel Riesgo", "Zonas Críticas", "Medidas Preventivas y Mitigación"], filas_amenazas))
+
+    parts.append(_xml_heading("3. ORGANIZACIÓN Y FUNCIONES DE LA BRIGADA DE EMERGENCIA"))
+    filas_brigada = [[r.get("rol", ""), r.get("funciones_antes", ""), r.get("funciones_durante", ""), r.get("funciones_despues", "")] for r in data.get("estructura_organizacional_brigada", [])]
+    if filas_brigada:
+        parts.append(_xml_table(["Rol / Cargo Brigada", "ANTES (Prevención)", "DURANTE (Respuesta)", "DESPUÉS (Control)"], filas_brigada))
+
+    parts.append(_xml_heading("4. PROCEDIMIENTOS OPERATIVOS POR ESCENARIO DE EMERGENCIA"))
+    for proc in data.get("procedimientos_actuacion", []):
+        parts.append(_xml_paragraph(proc.get("escenario", ""), bold=True, size_pt=10.8, color="0F172A", space_before=110, space_after=40))
+        for paso in proc.get("pasos_actuacion", []):
+            parts.append(_xml_bullet(paso))
+
+    parts.append(_xml_heading("5. VÍAS DE EVACUACIÓN, SEÑALÉTICA Y ZONAS DE SEGURIDAD"))
+    parts.append(_xml_paragraph(data.get("rutas_evacuacion_y_zonas_seguridad", "")))
+
+    parts.append(_xml_heading("6. DIRECTORIO DE EMERGENCIA Y RED ASISTENCIAL EXTERNA"))
+    filas_tel = [[c.get("entidad", ""), c.get("telefono_contacto", ""), c.get("observacion", "")] for c in data.get("telefonos_emergencia", [])]
+    if filas_tel:
+        parts.append(_xml_table(["Entidad / Servicio", "Teléfono", "Instrucción / Ubicación"], filas_tel))
+
+    parts.append(_xml_heading("7. CONTROL DE FIRMAS Y DIFUSIÓN"))
+    parts.append(_xml_table(["ELABORÓ (Prevención de Riesgos)", "REVISÓ (Coordinador Brigada / CPHS)", "APROBÓ (Representante Legal)"], [[_formatear_bloque_prevencionista(data), "\n\nNombre:\nCargo:\nFirma:", "\n\nNombre:\nCargo:\nFirma:"]]))
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
+def exportar_informe_simulacro_word(data: dict, filepath: str, logo_path: str | None = None) -> str:
+    logo_real = logo_path or data.get("logo_path")
+    marco_txt = ", ".join(data.get("marco_legal", ["D.S. N° 44 Mintrab", "D.S. N° 594 Minsal"]))
+    parts = [
+        _xml_paragraph(data.get("titulo_documento", "INFORME DE EJECUCIÓN Y EVALUACIÓN DE SIMULACRO"), bold=True, size_pt=14.5, color="1E293B", align="center", space_after=140),
+        _xml_mixed_paragraph([
+            ("Empresa: ", True), (f"{data.get('empresa', '')}   |   ", False),
+            ("Rubro: ", True), (f"{data.get('rubro', '')}\n", False),
+            ("Código Registro: ", True), (f"{data.get('codigo_registro', 'SIM-SST-001')}   |   ", False),
+            ("Fecha: ", True), (f"{datetime.now().strftime('%d-%m-%Y')}\n", False),
+            ("Marco Legal: ", True), (marco_txt, False),
+        ]),
+        _xml_heading("1. ANTECEDENTES E HIPÓTESIS DEL EJERCICIO"),
+        _xml_paragraph(data.get("antecedentes_simulacro", "")),
+        _xml_heading("2. CRONOGRAMA Y TIEMPOS DE EVACUACIÓN"),
+    ]
+    filas_tiempos = [[h.get("evento_o_sector", ""), h.get("tiempo_objetivo", ""), h.get("tiempo_registrado", ""), h.get("observacion", "")] for h in data.get("cronograma_y_tiempos_evacuacion", [])]
+    if filas_tiempos:
+        parts.append(_xml_table(["Hito / Sector Evaluado", "Tiempo Objetivo", "Tiempo Registrado", "Observaciones"], filas_tiempos))
+
+    parts.append(_xml_heading("3. EVALUACIÓN DE DESEMPEÑO Y EVACUACIÓN ASISTIDA"))
+    for ev in data.get("evaluacion_desempeno", []):
+        parts.append(_xml_bullet(ev))
+
+    parts.append(_xml_heading("4. BRECHAS Y HALLAZGOS DETECTADOS"))
+    for br in data.get("brechas_detectadas", []):
+        parts.append(_xml_bullet(br))
+
+    parts.append(_xml_heading("5. PLAN DE MEJORA Y ACCIONES CORRECTIVAS"))
+    filas_mejora = [[m.get("hallazgo", ""), m.get("accion_correctiva", ""), m.get("responsable", ""), m.get("plazo_implementacion", "")] for m in data.get("plan_mejora_simulacro", [])]
+    if filas_mejora:
+        parts.append(_xml_table(["Hallazgo Detectado", "Acción Correctiva", "Responsable", "Plazo"], filas_mejora))
+
+    parts.append(_xml_heading("6. CONCLUSIÓN TÉCNICA"))
+    parts.append(_xml_paragraph(data.get("conclusion_general", "")))
+    parts.append(_xml_heading("7. FIRMAS DE EVALUACIÓN"))
+    parts.append(_xml_table(["EVALUADOR (Prevención de Riesgos)", "COORDINADOR BRIGADA / CPHS", "GERENCIA / ADMINISTRACIÓN"], [[_formatear_bloque_prevencionista(data), "\n\nNombre:\nCargo:\nFirma:", "\n\nNombre:\nCargo:\nFirma:"]]))
+    return _save_docx_xml("".join(parts), filepath, logo_path=logo_real)
+
+
+def exportar_inventario_emergencia_excel(data: dict, filepath: str, logo_path: str | None = None) -> str:
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Inventario Emergencia DS594"
+    thin = Side(border_style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    hdr_fill = PatternFill(start_color="0F766E", end_color="0F766E", fill_type="solid")
+    sub_fill = PatternFill(start_color="F1F5F9", end_color="F1F5F9", fill_type="solid")
+
+    ws.merge_cells("A1:H1")
+    ws["A1"] = data.get("titulo_documento", "CATASTRO DE EQUIPAMIENTO DE EMERGENCIA Y EXTINTORES (D.S. N° 594)")
+    ws["A1"].font = Font(name="Calibri", size=14, bold=True, color="0F172A")
+    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 28
+
+    ws.merge_cells("A2:H2")
+    ws["A2"] = f"Empresa: {data.get('empresa', '')}  |  Rubro: {data.get('rubro', '')}  |  Código: {data.get('codigo_inventario', 'INV-EMERG-001')}  |  Fecha: {datetime.now().strftime('%d-%m-%Y')}"
+    ws["A2"].font = Font(name="Calibri", size=10, bold=True, color="1E293B")
+    ws["A2"].fill = sub_fill
+    ws.row_dimensions[2].height = 22
+
+    headers = ["Código", "Tipo de Recurso / Equipo", "Ubicación Exacta", "Capacidad / Potencial Extinción", "Señalética NCh 2111 y Acceso", "Última Mantención / Vigencia", "Estado Operativo", "Acción Requerida"]
+    ws.append(headers)
+    ws.row_dimensions[3].height = 26
+    for col_idx in range(1, 9):
+        cell = ws.cell(row=3, column=col_idx)
+        cell.font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+        cell.fill = hdr_fill
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = border
+
+    for row_idx, fila in enumerate(data.get("filas_inventario", []), start=4):
+        ws.append([fila.get("codigo_equipo", ""), fila.get("tipo_recurso", ""), fila.get("ubicacion_exacta", ""), fila.get("capacidad_o_especificacion", ""), fila.get("senaletica_y_acceso", ""), fila.get("fecha_ultima_mantencion", ""), fila.get("estado_operativo", ""), fila.get("accion_requerida", "")])
+        ws.row_dimensions[row_idx].height = 34
+        for col_idx in range(1, 9):
+            c = ws.cell(row=row_idx, column=col_idx)
+            c.font = Font(name="Calibri", size=9.5, color="0F172A")
+            c.alignment = Alignment(vertical="center", wrap_text=True)
+            c.border = border
+
+    for i, w in enumerate([12, 26, 28, 24, 24, 20, 18, 32], start=1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    wb.save(filepath)
+    return filepath
+
+
 def exportar_documento(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
@@ -1488,6 +1623,12 @@ def exportar_documento(
         return exportar_anexo_riohs_word(data, filepath, logo_path=logo_path)
     if "texto_declaracion_recepcion" in data:
         return exportar_acta_riohs_word(data, filepath, logo_path=logo_path)
+    if "estructura_organizacional_brigada" in data:
+        return exportar_plan_emergencia_word(data, filepath, logo_path=logo_path)
+    if "cronograma_y_tiempos_evacuacion" in data:
+        return exportar_informe_simulacro_word(data, filepath, logo_path=logo_path)
+    if "filas_inventario" in data:
+        return exportar_inventario_emergencia_excel(data, filepath, logo_path=logo_path)
     if "filas" in data:
         return exportar_miper_excel(data, filepath, logo_path=logo_path)
     if "secuencia_trabajo_seguro" in data:
@@ -2472,6 +2613,41 @@ def _render_acta_riohs_html(data: dict, logo_path: str | None = None) -> str:
     """
 
 
+
+def _render_plan_emergencia_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(", ".join(data.get("marco_legal", ["D.S. N° 44 Mintrab", "D.S. N° 594 Minsal", "Ley N° 16.744"])))
+    amenazas_rows = "".join(f"<tr><td><b>{_html_escape(a.get('tipo_amenaza',''))}</b></td><td>{_html_escape(a.get('nivel_riesgo',''))}</td><td>{_html_escape(a.get('zonas_afectadas',''))}</td><td>{_html_escape(a.get('medidas_mitigacion',''))}</td></tr>" for a in data.get("analisis_amenazas", []))
+    brigada_rows = "".join(f"<tr><td><b>{_html_escape(r.get('rol',''))}</b></td><td>{_html_escape(r.get('funciones_antes',''))}</td><td>{_html_escape(r.get('funciones_durante',''))}</td><td>{_html_escape(r.get('funciones_despues',''))}</td></tr>" for r in data.get("estructura_organizacional_brigada", []))
+    procs_html = "".join(f"<h3>{_html_escape(p.get('escenario',''))}</h3><ul>" + "".join(f"<li>{_html_escape(st)}</li>" for st in p.get("pasos_actuacion", [])) + "</ul>" for p in data.get("procedimientos_actuacion", []))
+    tel_rows = "".join(f"<tr><td><b>{_html_escape(c.get('entidad',''))}</b></td><td><b>{_html_escape(c.get('telefono_contacto',''))}</b></td><td>{_html_escape(c.get('observacion',''))}</td></tr>" for c in data.get("telefonos_emergencia", []))
+    return f"""<html><head><style>body{{font-family:Calibri,Arial,sans-serif;color:#0f172a;font-size:9.5pt;line-height:1.35}}h1{{text-align:center;color:#1e293b;font-size:14pt;margin-bottom:6px}}h2{{background-color:#b91c1c;color:#fff;font-size:10.5pt;padding:4px 8px;margin-top:12px;margin-bottom:5px}}h3{{color:#1e293b;font-size:10pt;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin-top:8px;margin-bottom:4px}}.meta{{background-color:#f8fafc;border:1px solid #cbd5e1;padding:6px 10px;margin-bottom:10px}}table.grid{{width:100%;border-collapse:collapse;margin-top:6px}}table.grid th{{background-color:#1e293b;color:#fff;border:1px solid #cbd5e1;padding:5px;font-size:8.5pt}}table.grid td{{border:1px solid #cbd5e1;padding:5px;vertical-align:top;font-size:8.5pt}}</style></head><body>{logo_block}<h1>{_html_escape(data.get("titulo_documento", "PLAN INTEGRAL DE EMERGENCIA Y EVACUACIÓN"))}</h1><div class="meta"><b>Empresa:</b> {_html_escape(data.get("empresa", ""))} | <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/><b>Centro:</b> {_html_escape(data.get("centro_trabajo", ""))} | <b>Código:</b> {_html_escape(data.get("codigo_documento", "PE-SST-001"))} | <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/><b>Marco Legal:</b> {marco_txt}</div><h2>1. OBJETIVO Y ALCANCE (ART. 184 BIS CT)</h2><p>{_html_escape(data.get("objetivo_y_alcance", ""))}</p><h2>2. ANÁLISIS DE AMENAZAS</h2><table class="grid"><thead><tr><th>Amenaza</th><th>Nivel Riesgo</th><th>Zonas Críticas</th><th>Medidas Mitigación</th></tr></thead><tbody>{amenazas_rows}</tbody></table><h2>3. BRIGADA DE EMERGENCIA</h2><table class="grid"><thead><tr><th>Rol</th><th>ANTES</th><th>DURANTE</th><th>DESPUÉS</th></tr></thead><tbody>{brigada_rows}</tbody></table><h2>4. PROCEDIMIENTOS OPERATIVOS</h2>{procs_html}<h2>5. VÍAS DE EVACUACIÓN Y ZONAS DE SEGURIDAD</h2><p>{_html_escape(data.get("rutas_evacuacion_y_zonas_seguridad", ""))}</p><h2>6. DIRECTORIO DE EMERGENCIA</h2><table class="grid"><thead><tr><th>Entidad</th><th>Teléfono</th><th>Observación</th></tr></thead><tbody>{tel_rows}</tbody></table><table class="grid" style="margin-top:12px;"><thead><tr><th>ELABORÓ (Prevención)</th><th>REVISÓ (Brigada / CPHS)</th><th>APROBÓ (Representante Legal)</th></tr></thead><tbody><tr><td>{firma_prev_html}</td><td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td><td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td></tr></tbody></table></body></html>"""
+
+
+def _render_informe_simulacro_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(", ".join(data.get("marco_legal", ["D.S. N° 44 Mintrab", "D.S. N° 594 Minsal"])))
+    tiempos_rows = "".join(f"<tr><td>{_html_escape(h.get('evento_o_sector',''))}</td><td>{_html_escape(h.get('tiempo_objetivo',''))}</td><td>{_html_escape(h.get('tiempo_registrado',''))}</td><td>{_html_escape(h.get('observacion',''))}</td></tr>" for h in data.get("cronograma_y_tiempos_evacuacion", []))
+    ev_li = "".join(f"<li>{_html_escape(e)}</li>" for e in data.get("evaluacion_desempeno", []))
+    br_li = "".join(f"<li>{_html_escape(b)}</li>" for b in data.get("brechas_detectadas", []))
+    mej_rows = "".join(f"<tr><td>{_html_escape(m.get('hallazgo',''))}</td><td>{_html_escape(m.get('accion_correctiva',''))}</td><td>{_html_escape(m.get('responsable',''))}</td><td>{_html_escape(m.get('plazo_implementacion',''))}</td></tr>" for m in data.get("plan_mejora_simulacro", []))
+    return f"""<html><head><style>body{{font-family:Calibri,Arial,sans-serif;color:#0f172a;font-size:9.5pt;line-height:1.35}}h1{{text-align:center;color:#1e293b;font-size:13.5pt;margin-bottom:6px}}h2{{background-color:#0f766e;color:#fff;font-size:10.5pt;padding:4px 8px;margin-top:12px;margin-bottom:5px}}.meta{{background-color:#f8fafc;border:1px solid #cbd5e1;padding:6px 10px;margin-bottom:10px}}table.grid{{width:100%;border-collapse:collapse;margin-top:6px}}table.grid th{{background-color:#1e293b;color:#fff;border:1px solid #cbd5e1;padding:5px;font-size:8.5pt}}table.grid td{{border:1px solid #cbd5e1;padding:5px;vertical-align:top;font-size:8.5pt}}</style></head><body>{logo_block}<h1>{_html_escape(data.get("titulo_documento", "INFORME DE EVALUACIÓN DE SIMULACRO"))}</h1><div class="meta"><b>Empresa:</b> {_html_escape(data.get("empresa", ""))} | <b>Rubro:</b> {_html_escape(data.get("rubro", ""))}<br/><b>Código:</b> {_html_escape(data.get("codigo_registro", "SIM-SST-001"))} | <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")} | <b>Marco Legal:</b> {marco_txt}</div><h2>1. ANTECEDENTES</h2><p>{_html_escape(data.get("antecedentes_simulacro", ""))}</p><h2>2. TIEMPOS DE EVACUACIÓN</h2><table class="grid"><thead><tr><th>Hito / Sector</th><th>Objetivo</th><th>Registrado</th><th>Observaciones</th></tr></thead><tbody>{tiempos_rows}</tbody></table><h2>3. EVALUACIÓN DE DESEMPEÑO</h2><ul>{ev_li}</ul><h2>4. BRECHAS DETECTADAS</h2><ul>{br_li}</ul><h2>5. PLAN DE MEJORA</h2><table class="grid"><thead><tr><th>Hallazgo</th><th>Acción Correctiva</th><th>Responsable</th><th>Plazo</th></tr></thead><tbody>{mej_rows}</tbody></table><h2>6. CONCLUSIÓN</h2><p>{_html_escape(data.get("conclusion_general", ""))}</p><table class="grid" style="margin-top:10px;"><thead><tr><th>EVALUADOR (Prevención)</th><th>BRIGADA / CPHS</th><th>GERENCIA</th></tr></thead><tbody><tr><td>{firma_prev_html}</td><td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td><td><br/><br/>Nombre:<br/>Cargo:<br/>Firma:</td></tr></tbody></table></body></html>"""
+
+
+def _render_inventario_emergencia_html(data: dict, logo_path: str | None = None) -> str:
+    logo_html = _build_logo_html(logo_path)
+    logo_block = f'<div style="margin-bottom:8px;">{logo_html}</div>' if logo_html else ""
+    firma_prev_html = _html_escape(_formatear_bloque_prevencionista(data))
+    marco_txt = _html_escape(", ".join(data.get("marco_legal", ["D.S. N° 594 Minsal Arts. 44-52", "NCh 2111"])))
+    inv_rows = "".join(f"<tr><td><b>{_html_escape(f.get('codigo_equipo',''))}</b></td><td>{_html_escape(f.get('tipo_recurso',''))}</td><td>{_html_escape(f.get('ubicacion_exacta',''))}</td><td>{_html_escape(f.get('capacidad_o_especificacion',''))}</td><td>{_html_escape(f.get('senaletica_y_acceso',''))}</td><td>{_html_escape(f.get('fecha_ultima_mantencion',''))}</td><td><b>{_html_escape(f.get('estado_operativo',''))}</b></td><td>{_html_escape(f.get('accion_requerida',''))}</td></tr>" for f in data.get("filas_inventario", []))
+    obs_li = "".join(f"<li>{_html_escape(o)}</li>" for o in data.get("observaciones_generales", []))
+    return f"""<html><head><style>body{{font-family:Calibri,Arial,sans-serif;color:#0f172a;font-size:9pt;line-height:1.3}}h1{{text-align:center;color:#1e293b;font-size:13pt;margin-bottom:5px}}h2{{background-color:#0f766e;color:#fff;font-size:10pt;padding:3px 8px;margin-top:10px;margin-bottom:4px}}.meta{{background-color:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;margin-bottom:8px}}table.grid{{width:100%;border-collapse:collapse;margin-top:5px}}table.grid th{{background-color:#1e293b;color:#fff;border:1px solid #cbd5e1;padding:4px;font-size:8pt}}table.grid td{{border:1px solid #cbd5e1;padding:4px;vertical-align:top;font-size:8pt}}</style></head><body>{logo_block}<h1>{_html_escape(data.get("titulo_documento", "CATASTRO DE EQUIPAMIENTO DE EMERGENCIA (D.S. N° 594)"))}</h1><div class="meta"><b>Empresa:</b> {_html_escape(data.get("empresa", ""))} | <b>Rubro:</b> {_html_escape(data.get("rubro", ""))} | <b>Código:</b> {_html_escape(data.get("codigo_inventario", "INV-EMERG-001"))} | <b>Fecha:</b> {datetime.now().strftime("%d-%m-%Y")}<br/><b>Marco Legal:</b> {marco_txt}</div><p><b>Resumen D.S. N° 594:</b> {_html_escape(data.get("resumen_cumplimiento_ds594", ""))}</p><table class="grid"><thead><tr><th>Código</th><th>Recurso</th><th>Ubicación</th><th>Capacidad / Potencial</th><th>Señalética y Acceso</th><th>Mantención</th><th>Estado</th><th>Acción Requerida</th></tr></thead><tbody>{inv_rows}</tbody></table><h2>OBSERVACIONES</h2><ul>{obs_li}</ul><table class="grid" style="margin-top:8px;"><thead><tr><th>ELABORÓ (Prevención)</th><th>MANTENCIÓN / CPHS</th><th>REPRESENTANTE LEGAL</th></tr></thead><tbody><tr><td>{firma_prev_html}</td><td><br/>Nombre:<br/>Cargo:<br/>Firma:</td><td><br/>Nombre:<br/>Cargo:<br/>Firma:</td></tr></tbody></table></body></html>"""
+
+
 def exportar_documento_pdf(
     data: dict, filepath: str, logo_path: str | None = None
 ) -> str:
@@ -2498,6 +2674,15 @@ def exportar_documento_pdf(
     elif "texto_declaracion_recepcion" in data:
         html = _render_acta_riohs_html(data, logo_path=logo_real)
         orientation = QPageLayout.Orientation.Portrait
+    elif "estructura_organizacional_brigada" in data:
+        html = _render_plan_emergencia_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "cronograma_y_tiempos_evacuacion" in data:
+        html = _render_informe_simulacro_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Portrait
+    elif "filas_inventario" in data:
+        html = _render_inventario_emergencia_html(data, logo_path=logo_real)
+        orientation = QPageLayout.Orientation.Landscape
     elif "filas" in data:
         html = _render_miper_html(data, logo_path=logo_real)
         orientation = QPageLayout.Orientation.Landscape
