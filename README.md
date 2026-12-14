@@ -13,3 +13,7 @@ Aplicación de escritorio en **Python + PySide6** con **Google Gemini** para gen
 
 * **Desarrollo:** `.\.venv\Scripts\python.exe main.py`
 * **Portable Windows:** `.\generar_portable.ps1`
+
+## Licencia
+
+Este proyecto se distribuye bajo la **Licencia MIT**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
